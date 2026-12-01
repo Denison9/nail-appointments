@@ -1,0 +1,23 @@
+package io.github.denison9.nailappointments.appointment;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+
+public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+
+
+    @Query("""
+        select count(a) > 0
+        from Appointment a
+        where a.technician.id = :technicianId
+          and a.status = io.github.denison9.nailappointments.appointment.AppointmentStatus.ACTIVE
+          and :newStart < a.endAt
+          and a.startAt < :newEnd
+        """)
+    boolean existsOverlap(@Param("technicianId") Long technicianId,
+                          @Param("newStart")LocalDateTime newStart,
+                          @Param("newEnd") LocalDateTime newEnd);
+}

@@ -1,0 +1,41 @@
+package io.github.denison9.nailappointments.appointment;
+
+import io.github.denison9.nailappointments.client.Client;
+import io.github.denison9.nailappointments.salonservice.SalonService;
+import io.github.denison9.nailappointments.technician.Technician;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.Set;
+
+@Service
+public class AppointmentService {
+
+    private  final AppointmentRepository appointmentRepository;
+
+    public AppointmentService(AppointmentRepository appointmentRepository){
+        this.appointmentRepository = appointmentRepository;
+    }
+
+    public void checkTime (Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {
+        if (!endAt.isAfter(startAt)){
+            throw new IllegalArgumentException("Η ώρα τέλους πρέπει να είναι μετά την ώρα αρχής.");
+        }
+
+        if (appointmentRepository.existsOverlap(technicianId,startAt,endAt)){
+            throw new IllegalStateException("Η τεχνήτρια έχει ήδη ραντεβού αυτές τις ώρες. Διάλεξε άλλη ώρα ή άλλη τεχνήτρια.");
+        }
+    }
+
+    public Appointment create(Technician technician, Client client, LocalDateTime startAt, LocalDateTime endAt,
+                              Technician createdBy, Set<SalonService> services){
+        if (services.isEmpty()){
+            throw new IllegalArgumentException("Πρέπει να καταχωρηθεί έστω και μία υπηρεσία");
+        }
+
+        checkTime(technician.getId(), startAt,endAt);
+        Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
+        return appointmentRepository.save(appointment);
+    }
+
+}
