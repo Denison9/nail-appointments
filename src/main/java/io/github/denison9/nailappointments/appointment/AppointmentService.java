@@ -4,6 +4,7 @@ import io.github.denison9.nailappointments.client.Client;
 import io.github.denison9.nailappointments.exception.AppointmentOverlapException;
 import io.github.denison9.nailappointments.exception.BusinessRuleException;
 import io.github.denison9.nailappointments.exception.NotFoundException;
+import io.github.denison9.nailappointments.exception.WarningNotConfirmedException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
 import io.github.denison9.nailappointments.technician.Technician;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,7 +36,7 @@ public class AppointmentService {
     }
 
     public Appointment create(Technician technician, Client client, LocalDateTime startAt, LocalDateTime endAt,
-                              Technician createdBy, Set<SalonService> services){
+                              Technician createdBy, Set<SalonService> services, boolean confirmWarnings){
 
         if (services.isEmpty()){
             throw new BusinessRuleException("Πρέπει να καταχωρηθεί έστω και μία υπηρεσία");
@@ -57,6 +58,10 @@ public class AppointmentService {
 
         if (startAt.isAfter(LocalDateTime.now().plusMonths(maxReservationDate))) {
             throw new BusinessRuleException("Δεν κλείνονται ραντεβού πάνω από "  + maxReservationDate + " μήνες μπροστά. Έλεγξε την ημερομηνία.");
+        }
+
+        if ( startAt.isBefore(LocalDateTime.now()) && !confirmWarnings){
+            throw new WarningNotConfirmedException("Το ραντεβού είναι στο παρελθόν. Θέλεις σίγουρα να καταχωρηθεί;");
         }
 
         checkTime(technician.getId(), startAt,endAt);

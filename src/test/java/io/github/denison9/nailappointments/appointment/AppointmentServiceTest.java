@@ -2,6 +2,7 @@ package io.github.denison9.nailappointments.appointment;
 
 import io.github.denison9.nailappointments.client.Client;
 import io.github.denison9.nailappointments.client.ClientRepository;
+import io.github.denison9.nailappointments.exception.AppointmentOverlapException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
 import io.github.denison9.nailappointments.salonservice.SalonServiceRepository;
 import io.github.denison9.nailappointments.shop.Shop;
@@ -16,8 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
@@ -47,4 +47,21 @@ class AppointmentServiceTest {
         assertNotNull(saved.getId());
         assertEquals(AppointmentStatus.ACTIVE, saved.getStatus());
     }
+
+    @Test
+    void create_throwsOverlap_whenTechnicianIsBusy() {
+        // Arrange: δεδομένα και ένα ραντεβού που υπάρχει ήδη
+        Shop shop = shopRepository.save(new Shop("Μαγαζί μαμάς"));
+        Technician maria = technicianRepository.save(new Technician(shop, "Μαρία", "maria", "hash"));
+        Client eleni = clientRepository.save(new Client(shop, "Ελένη", "6900000001"));
+        SalonService gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
+        LocalDateTime start = LocalDateTime.now().plusDays(7);
+        LocalDateTime end = start.plusMinutes(40);
+        appointmentService.create(maria, eleni, start, end, maria, Set.of(gel));
+
+        // Act + Assert: δεύτερο ραντεβού την ίδια ώρα πρέπει να απορριφθεί
+        assertThrows(AppointmentOverlapException.class,
+                () -> appointmentService.create(maria, eleni, start, end, maria, Set.of(gel)));
+    }
+
 }
