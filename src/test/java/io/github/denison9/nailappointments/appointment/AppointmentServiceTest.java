@@ -8,10 +8,10 @@ import io.github.denison9.nailappointments.shop.Shop;
 import io.github.denison9.nailappointments.shop.ShopRepository;
 import io.github.denison9.nailappointments.technician.Technician;
 import io.github.denison9.nailappointments.technician.TechnicianRepository;
-import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Set;
