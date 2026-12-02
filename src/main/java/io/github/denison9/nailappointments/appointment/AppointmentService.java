@@ -33,9 +33,25 @@ public class AppointmentService {
             throw new IllegalArgumentException("Πρέπει να καταχωρηθεί έστω και μία υπηρεσία");
         }
 
+        if (!client.getShop().getId().equals(createdBy.getShop().getId())){
+            throw new IllegalArgumentException("Μη έγκυρα στοιχεία ραντεβού");
+        }
+
+        if (!technician.getShop().getId().equals(createdBy.getShop().getId())){
+            throw new IllegalArgumentException("Μη έγκυρα στοιχεία ραντεβού");
+        }
+
+        for (SalonService s : services){
+            if (!s.getShop().getId().equals(createdBy.getShop().getId())){
+                throw new IllegalArgumentException("Μη έγκυρα στοιχεία ραντεβού");
+            }
+        }
+
         checkTime(technician.getId(), startAt,endAt);
         Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
         return appointmentRepository.save(appointment);
     }
+
+
 
 }
