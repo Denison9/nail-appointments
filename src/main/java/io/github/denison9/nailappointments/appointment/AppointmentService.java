@@ -6,6 +6,7 @@ import io.github.denison9.nailappointments.exception.BusinessRuleException;
 import io.github.denison9.nailappointments.exception.NotFoundException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
 import io.github.denison9.nailappointments.technician.Technician;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -15,10 +16,13 @@ import java.util.Set;
 public class AppointmentService {
 
     private  final AppointmentRepository appointmentRepository;
+    private final int maxReservationDate;
 
-    public AppointmentService(AppointmentRepository appointmentRepository){
+    public AppointmentService(AppointmentRepository appointmentRepository, @Value("${appointments.max-reservation}") int maxReservationDate){
         this.appointmentRepository = appointmentRepository;
+        this.maxReservationDate = maxReservationDate;
     }
+
 
     public void checkTime (Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {
         if (!endAt.isAfter(startAt)){
@@ -51,11 +55,14 @@ public class AppointmentService {
             }
         }
 
+        if (startAt.isAfter(LocalDateTime.now().plusMonths(maxReservationDate))) {
+            throw new BusinessRuleException("Δεν κλείνονται ραντεβού πάνω από "  + maxReservationDate + " μήνες μπροστά. Έλεγξε την ημερομηνία.");
+        }
+
         checkTime(technician.getId(), startAt,endAt);
         Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
         return appointmentRepository.save(appointment);
     }
-
 
 
 }
