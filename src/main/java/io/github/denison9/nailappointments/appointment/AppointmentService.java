@@ -60,11 +60,13 @@ public class AppointmentService {
             throw new BusinessRuleException("Δεν κλείνονται ραντεβού πάνω από "  + maxReservationDate + " μήνες μπροστά. Έλεγξε την ημερομηνία.");
         }
 
+
+        checkTime(technician.getId(), startAt,endAt);
+
         if ( startAt.isBefore(LocalDateTime.now()) && !confirmWarnings){
             throw new WarningNotConfirmedException("Το ραντεβού είναι στο παρελθόν. Θέλεις σίγουρα να καταχωρηθεί;");
         }
 
-        checkTime(technician.getId(), startAt,endAt);
         Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
         return appointmentRepository.save(appointment);
     }
