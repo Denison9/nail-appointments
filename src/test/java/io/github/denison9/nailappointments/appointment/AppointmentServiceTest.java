@@ -1,0 +1,50 @@
+package io.github.denison9.nailappointments.appointment;
+
+import io.github.denison9.nailappointments.client.Client;
+import io.github.denison9.nailappointments.client.ClientRepository;
+import io.github.denison9.nailappointments.salonservice.SalonService;
+import io.github.denison9.nailappointments.salonservice.SalonServiceRepository;
+import io.github.denison9.nailappointments.shop.Shop;
+import io.github.denison9.nailappointments.shop.ShopRepository;
+import io.github.denison9.nailappointments.technician.Technician;
+import io.github.denison9.nailappointments.technician.TechnicianRepository;
+import jakarta.transaction.Transactional;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.time.LocalDateTime;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+@SpringBootTest
+@Transactional
+class AppointmentServiceTest {
+
+    @Autowired
+    AppointmentService appointmentService;
+    @Autowired
+    ShopRepository shopRepository;
+    @Autowired
+    TechnicianRepository technicianRepository;
+    @Autowired
+    ClientRepository clientRepository;
+    @Autowired
+    SalonServiceRepository salonServiceRepository;
+
+    @Test
+    void create_savesAppointment_whenAllRulesPass() {
+        // ARRANGE: δεδομένα στη βάση
+        Shop shop = shopRepository.save(new Shop("Μαγαζί μαμάς"));
+        Technician maria = technicianRepository.save(new Technician(shop, "Μαρία", "maria", "hash"));
+        Client eleni = clientRepository.save(new Client(shop, "Ελένη", "6900000001"));
+        SalonService gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
+        LocalDateTime start = LocalDateTime.of(2027, 3, 15, 10, 0);
+        LocalDateTime end = start.plusMinutes(40);
+        Appointment saved = appointmentService.create(maria, eleni, start, end, maria, Set.of(gel));
+        assertNotNull(saved.getId());
+        assertEquals(AppointmentStatus.ACTIVE, saved.getStatus());
+    }
+}
