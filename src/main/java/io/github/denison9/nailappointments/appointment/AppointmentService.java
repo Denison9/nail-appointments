@@ -1,6 +1,9 @@
 package io.github.denison9.nailappointments.appointment;
 
 import io.github.denison9.nailappointments.client.Client;
+import io.github.denison9.nailappointments.exception.AppointmentOverlapException;
+import io.github.denison9.nailappointments.exception.BusinessRuleException;
+import io.github.denison9.nailappointments.exception.NotFoundException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
 import io.github.denison9.nailappointments.technician.Technician;
 import org.springframework.stereotype.Service;
@@ -19,31 +22,32 @@ public class AppointmentService {
 
     public void checkTime (Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {
         if (!endAt.isAfter(startAt)){
-            throw new IllegalArgumentException("Η ώρα τέλους πρέπει να είναι μετά την ώρα αρχής.");
+            throw new BusinessRuleException("Η ώρα τέλους πρέπει να είναι μετά την ώρα αρχής.");
         }
 
         if (appointmentRepository.existsOverlap(technicianId,startAt,endAt)){
-            throw new IllegalStateException("Η τεχνήτρια έχει ήδη ραντεβού αυτές τις ώρες. Διάλεξε άλλη ώρα ή άλλη τεχνήτρια.");
+            throw new AppointmentOverlapException("Η τεχνήτρια έχει ήδη ραντεβού αυτές τις ώρες. Διάλεξε άλλη ώρα ή άλλη τεχνήτρια.");
         }
     }
 
     public Appointment create(Technician technician, Client client, LocalDateTime startAt, LocalDateTime endAt,
                               Technician createdBy, Set<SalonService> services){
+
         if (services.isEmpty()){
-            throw new IllegalArgumentException("Πρέπει να καταχωρηθεί έστω και μία υπηρεσία");
+            throw new BusinessRuleException("Πρέπει να καταχωρηθεί έστω και μία υπηρεσία");
         }
 
         if (!client.getShop().getId().equals(createdBy.getShop().getId())){
-            throw new IllegalArgumentException("Μη έγκυρα στοιχεία ραντεβού");
+            throw new NotFoundException("Δεν βρέθηκε");
         }
 
         if (!technician.getShop().getId().equals(createdBy.getShop().getId())){
-            throw new IllegalArgumentException("Μη έγκυρα στοιχεία ραντεβού");
+            throw new NotFoundException("Δεν βρέθηκε");
         }
 
         for (SalonService s : services){
             if (!s.getShop().getId().equals(createdBy.getShop().getId())){
-                throw new IllegalArgumentException("Μη έγκυρα στοιχεία ραντεβού");
+                throw new NotFoundException("Δεν βρέθηκε");
             }
         }
 
