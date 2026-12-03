@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -69,13 +70,18 @@ public class AppointmentService {
 
 
         checkTime(technician.getId(), startAt,endAt);
+        List<String> warnings = new ArrayList<>();
 
-        if ( startAt.isBefore(LocalDateTime.now()) && !confirmWarnings){
-            throw new WarningNotConfirmedException("Το ραντεβού είναι στο παρελθόν. Θέλεις σίγουρα να καταχωρηθεί;");
+        if ( startAt.isBefore(LocalDateTime.now())){
+            warnings.add("Το ραντεβού είναι στο παρελθόν.");
         }
 
-        if ( !fitsWorkingHours(technician.getId(), startAt,endAt) && !confirmWarnings){
-            throw new WarningNotConfirmedException("Το ραντεβού είναι εκτός ωραρίου. Θέλεις σίγουρα να καταχωρηθεί;");
+        if ( !fitsWorkingHours(technician.getId(), startAt,endAt)){
+            warnings.add("Το ραντεβού είναι εκτός ωραρίου. Θέλεις σίγουρα να καταχωρηθεί;");
+        }
+
+        if (!warnings.isEmpty() && !confirmWarnings) {
+            throw new WarningNotConfirmedException(String.join(" ", warnings+" Θέλεις σίγουρα να καταχωρηθεί;"));
         }
 
         Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
