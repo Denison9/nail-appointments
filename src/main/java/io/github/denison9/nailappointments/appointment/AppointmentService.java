@@ -77,11 +77,11 @@ public class AppointmentService {
         }
 
         if ( !fitsWorkingHours(technician.getId(), startAt,endAt)){
-            warnings.add("Το ραντεβού είναι εκτός ωραρίου. Θέλεις σίγουρα να καταχωρηθεί;");
+            warnings.add("Το ραντεβού είναι εκτός ωραρίου.");
         }
 
         if (!warnings.isEmpty() && !confirmWarnings) {
-            throw new WarningNotConfirmedException(String.join(" ", warnings)+" Θέλεις σίγουρα να καταχωρηθεί;"));
+            throw new WarningNotConfirmedException(String.join(" ", warnings)+" Θέλεις σίγουρα να καταχωρηθεί;");
         }
 
         Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
