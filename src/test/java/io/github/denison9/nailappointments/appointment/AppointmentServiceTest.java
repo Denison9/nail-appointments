@@ -43,7 +43,7 @@ class AppointmentServiceTest {
         SalonService gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
         LocalDateTime start = LocalDateTime.of(2027, 3, 15, 10, 0);
         LocalDateTime end = start.plusMinutes(40);
-        Appointment saved = appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), false);
+        Appointment saved = appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true);
         assertNotNull(saved.getId());
         assertEquals(AppointmentStatus.ACTIVE, saved.getStatus());
     }
@@ -57,11 +57,11 @@ class AppointmentServiceTest {
         SalonService gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
         LocalDateTime start = LocalDateTime.now().plusDays(7);
         LocalDateTime end = start.plusMinutes(40);
-        appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), false);
+        appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true);
 
         // Act + Assert: δεύτερο ραντεβού την ίδια ώρα πρέπει να απορριφθεί
         assertThrows(AppointmentOverlapException.class,
-                () -> appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), false));
+                () -> appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true));
     }
 
 }

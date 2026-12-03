@@ -7,10 +7,15 @@ import io.github.denison9.nailappointments.exception.NotFoundException;
 import io.github.denison9.nailappointments.exception.WarningNotConfirmedException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
 import io.github.denison9.nailappointments.technician.Technician;
+import io.github.denison9.nailappointments.workinghours.WorkingHours;
+import io.github.denison9.nailappointments.workinghours.WorkingHoursRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -18,10 +23,12 @@ public class AppointmentService {
 
     private  final AppointmentRepository appointmentRepository;
     private final int maxReservationDate;
+    private final WorkingHoursRepository workingHoursRepository;
 
-    public AppointmentService(AppointmentRepository appointmentRepository, @Value("${appointments.max-reservation}") int maxReservationDate){
+    public AppointmentService(AppointmentRepository appointmentRepository, @Value("${appointments.max-reservation}") int maxReservationDate, WorkingHoursRepository workingHoursRepository){
         this.appointmentRepository = appointmentRepository;
         this.maxReservationDate = maxReservationDate;
+        this.workingHoursRepository = workingHoursRepository;
     }
 
 
@@ -67,9 +74,30 @@ public class AppointmentService {
             throw new WarningNotConfirmedException("Το ραντεβού είναι στο παρελθόν. Θέλεις σίγουρα να καταχωρηθεί;");
         }
 
+        if ( !fitsWorkingHours(technician.getId(), startAt,endAt) && !confirmWarnings){
+            throw new WarningNotConfirmedException("Το ραντεβού είναι εκτός ωραρίου. Θέλεις σίγουρα να καταχωρηθεί;");
+        }
+
         Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
         return appointmentRepository.save(appointment);
     }
 
-
+    private boolean fitsWorkingHours(Long technicianId, LocalDateTime startAt, LocalDateTime endAt){
+        if (!startAt.toLocalDate().equals(endAt.toLocalDate())) {
+            return false;
+        }
+        DayOfWeek day = startAt.getDayOfWeek();
+        LocalTime from = startAt.toLocalTime();
+        LocalTime to = endAt.toLocalTime();
+        List<WorkingHours> hours = workingHoursRepository.findByTechnicianIdAndDayOfWeek(technicianId,day);
+        boolean fits = false;
+        for (WorkingHours h : hours) {
+            boolean startsOk = !from.isBefore(h.getStartTime());
+            boolean endsOk = !to.isAfter(h.getEndTime());
+            if (startsOk && endsOk) {
+                fits = true;
+            }
+        }
+        return fits;
+    }
 }
