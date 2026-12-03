@@ -100,4 +100,13 @@ public class AppointmentService {
         }
         return fits;
     }
+
+    public int suggestDuration(Set<SalonService> services){
+        int total = 0;
+        for (SalonService s : services){
+            total += s.getDefaultDurationMinutes();
+        }
+        return total;
+    }
+
 }
