@@ -81,7 +81,7 @@ public class AppointmentService {
         }
 
         if (!warnings.isEmpty() && !confirmWarnings) {
-            throw new WarningNotConfirmedException(String.join(" ", warnings+" Θέλεις σίγουρα να καταχωρηθεί;"));
+            throw new WarningNotConfirmedException(String.join(" ", warnings)+" Θέλεις σίγουρα να καταχωρηθεί;"));
         }
 
         Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
