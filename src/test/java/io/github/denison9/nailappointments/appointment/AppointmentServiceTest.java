@@ -38,7 +38,7 @@ class AppointmentServiceTest {
     void create_savesAppointment_whenAllRulesPass() {
         // ARRANGE: δεδομένα στη βάση
         Shop shop = shopRepository.save(new Shop("Μαγαζί μαμάς"));
-        Technician maria = technicianRepository.save(new Technician(shop, "Μαρία", "maria", "hash"));
+        Technician maria = technicianRepository.save(new Technician(shop, "Μαρία", "test-maria", "hash"));
         Client eleni = clientRepository.save(new Client(shop, "Ελένη", "6900000001"));
         SalonService gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
         LocalDateTime start = LocalDateTime.of(2027, 3, 15, 10, 0);
@@ -52,7 +52,7 @@ class AppointmentServiceTest {
     void create_throwsOverlap_whenTechnicianIsBusy() {
         // Arrange: δεδομένα και ένα ραντεβού που υπάρχει ήδη
         Shop shop = shopRepository.save(new Shop("Μαγαζί μαμάς"));
-        Technician maria = technicianRepository.save(new Technician(shop, "Μαρία", "maria", "hash"));
+        Technician maria = technicianRepository.save(new Technician(shop, "Μαρία", "test-maria", "hash"));
         Client eleni = clientRepository.save(new Client(shop, "Ελένη", "6900000001"));
         SalonService gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
         LocalDateTime start = LocalDateTime.now().plusDays(7);
