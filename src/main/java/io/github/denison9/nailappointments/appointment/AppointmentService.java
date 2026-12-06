@@ -10,7 +10,9 @@ import io.github.denison9.nailappointments.technician.Technician;
 import io.github.denison9.nailappointments.workinghours.WorkingHours;
 import io.github.denison9.nailappointments.workinghours.WorkingHoursRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -43,6 +45,7 @@ public class AppointmentService {
         }
     }
 
+    @Transactional
     public Appointment create(Technician technician, Client client, LocalDateTime startAt, LocalDateTime endAt,
                               Technician createdBy, Set<SalonService> services, boolean confirmWarnings){
 
@@ -85,7 +88,11 @@ public class AppointmentService {
         }
 
         Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
-        return appointmentRepository.save(appointment);
+        try {
+            return appointmentRepository.saveAndFlush(appointment);
+        } catch (DataIntegrityViolationException e){
+            throw new AppointmentOverlapException("Η ώρα μόλις κλείστηκε από άλλη τεχνήτρια. Διάλεξε άλλη ώρα.");
+        }
     }
 
     private boolean fitsWorkingHours(Long technicianId, LocalDateTime startAt, LocalDateTime endAt){
