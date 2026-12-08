@@ -1,12 +1,15 @@
 package io.github.denison9.nailappointments.appointment;
 
 import io.github.denison9.nailappointments.client.Client;
+import io.github.denison9.nailappointments.client.ClientRepository;
 import io.github.denison9.nailappointments.exception.AppointmentOverlapException;
 import io.github.denison9.nailappointments.exception.BusinessRuleException;
 import io.github.denison9.nailappointments.exception.NotFoundException;
 import io.github.denison9.nailappointments.exception.WarningNotConfirmedException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
+import io.github.denison9.nailappointments.salonservice.SalonServiceRepository;
 import io.github.denison9.nailappointments.technician.Technician;
+import io.github.denison9.nailappointments.technician.TechnicianRepository;
 import io.github.denison9.nailappointments.workinghours.WorkingHours;
 import io.github.denison9.nailappointments.workinghours.WorkingHoursRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +21,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -27,13 +31,18 @@ public class AppointmentService {
     private  final AppointmentRepository appointmentRepository;
     private final int maxReservationDate;
     private final WorkingHoursRepository workingHoursRepository;
+    private final TechnicianRepository technicianRepository;
+    private final ClientRepository clientRepository;
+    private final SalonServiceRepository salonServiceRepository;
 
-    public AppointmentService(AppointmentRepository appointmentRepository, @Value("${appointments.max-reservation}") int maxReservationDate, WorkingHoursRepository workingHoursRepository){
+    public AppointmentService(AppointmentRepository appointmentRepository, @Value("${appointments.max-reservation}") int maxReservationDate, WorkingHoursRepository workingHoursRepository, TechnicianRepository technicianRepository, ClientRepository clientRepository, SalonServiceRepository salonServiceRepository) {
         this.appointmentRepository = appointmentRepository;
         this.maxReservationDate = maxReservationDate;
         this.workingHoursRepository = workingHoursRepository;
+        this.technicianRepository = technicianRepository;
+        this.clientRepository = clientRepository;
+        this.salonServiceRepository = salonServiceRepository;
     }
-
 
     public void checkTime (Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {
         if (!endAt.isAfter(startAt)){
@@ -43,6 +52,34 @@ public class AppointmentService {
         if (appointmentRepository.existsOverlap(technicianId,startAt,endAt)){
             throw new AppointmentOverlapException("Η τεχνήτρια έχει ήδη ραντεβού αυτές τις ώρες. Διάλεξε άλλη ώρα ή άλλη τεχνήτρια.");
         }
+    }
+
+
+    @Transactional
+    public Appointment create(CreateAppointmentRequest request, Long createdById) {
+        Technician createdBy = technicianRepository.findById(createdById)
+                .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
+        Technician technician = technicianRepository.findById(request.technicianId())
+                .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
+
+        Client client = clientRepository.findById(request.clientId())
+                .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
+
+        Set<SalonService> services = new HashSet<>(salonServiceRepository.findAllById(request.serviceIds()));
+        if (services.size() != request.serviceIds().size()) {
+            throw new NotFoundException("Δεν βρέθηκε");
+        }
+
+        int duration;
+        if (request.durationMinutes() == null) {
+            duration = suggestDuration(services);
+        } else {
+            duration = request.durationMinutes();
+        }
+        LocalDateTime endAt = request.startAt().plusMinutes(duration);
+
+        return create(technician, client, request.startAt(), endAt,
+                createdBy, services, Boolean.TRUE.equals(request.confirmWarnings()));
     }
 
     @Transactional
