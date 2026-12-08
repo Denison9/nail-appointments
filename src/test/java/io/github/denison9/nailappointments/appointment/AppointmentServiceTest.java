@@ -3,15 +3,20 @@ package io.github.denison9.nailappointments.appointment;
 import io.github.denison9.nailappointments.client.Client;
 import io.github.denison9.nailappointments.client.ClientRepository;
 import io.github.denison9.nailappointments.exception.AppointmentOverlapException;
+import io.github.denison9.nailappointments.exception.BusinessRuleException;
+import io.github.denison9.nailappointments.exception.NotFoundException;
+import io.github.denison9.nailappointments.exception.WarningNotConfirmedException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
 import io.github.denison9.nailappointments.salonservice.SalonServiceRepository;
 import io.github.denison9.nailappointments.shop.Shop;
 import io.github.denison9.nailappointments.shop.ShopRepository;
 import io.github.denison9.nailappointments.technician.Technician;
 import io.github.denison9.nailappointments.technician.TechnicianRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +25,8 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+// Integration tests: αληθινό service + αληθινή Postgres (nails_test).
+// @Transactional: κάθε test κάνει rollback στο τέλος, η βάση μένει καθαρή.
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -27,6 +34,8 @@ class AppointmentServiceTest {
 
     @Autowired
     AppointmentService appointmentService;
+    @Autowired
+    AppointmentRepository appointmentRepository;
     @Autowired
     ShopRepository shopRepository;
     @Autowired
@@ -36,34 +45,97 @@ class AppointmentServiceTest {
     @Autowired
     SalonServiceRepository salonServiceRepository;
 
+    Shop shop;
+    Technician maria;
+    Client eleni;
+    SalonService gel;
+    LocalDateTime start;
+    LocalDateTime end;
+
+    // Τρέχει πριν από ΚΑΘΕ test: κοινό Arrange. Η Μαρία του test δεν έχει ωράριο.
+    @BeforeEach
+    void setUp() {
+        shop = shopRepository.save(new Shop("Μαγαζί μαμάς"));
+        maria = technicianRepository.save(new Technician(shop, "Μαρία", "test-maria", "hash"));
+        eleni = clientRepository.save(new Client(shop, "Ελένη", "6900000001"));
+        gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
+        start = LocalDateTime.now().plusDays(7).withHour(10).withMinute(0).withSecond(0).withNano(0);
+        end = start.plusMinutes(40);
+    }
+
     @Test
     void create_savesAppointment_whenAllRulesPass() {
-        // ARRANGE: δεδομένα στη βάση
-        Shop shop = shopRepository.save(new Shop("Μαγαζί μαμάς"));
-        Technician maria = technicianRepository.save(new Technician(shop, "Μαρία", "test-maria", "hash"));
-        Client eleni = clientRepository.save(new Client(shop, "Ελένη", "6900000001"));
-        SalonService gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
-        LocalDateTime start = LocalDateTime.of(2027, 3, 15, 10, 0);
-        LocalDateTime end = start.plusMinutes(40);
         Appointment saved = appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true);
+
         assertNotNull(saved.getId());
         assertEquals(AppointmentStatus.ACTIVE, saved.getStatus());
     }
 
     @Test
     void create_throwsOverlap_whenTechnicianIsBusy() {
-        // Arrange: δεδομένα και ένα ραντεβού που υπάρχει ήδη
-        Shop shop = shopRepository.save(new Shop("Μαγαζί μαμάς"));
-        Technician maria = technicianRepository.save(new Technician(shop, "Μαρία", "test-maria", "hash"));
-        Client eleni = clientRepository.save(new Client(shop, "Ελένη", "6900000001"));
-        SalonService gel = salonServiceRepository.save(new SalonService(shop, "Ημιμόνιμο", 40));
-        LocalDateTime start = LocalDateTime.now().plusDays(7);
-        LocalDateTime end = start.plusMinutes(40);
         appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true);
 
-        // Act + Assert: δεύτερο ραντεβού την ίδια ώρα πρέπει να απορριφθεί
         assertThrows(AppointmentOverlapException.class,
                 () -> appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true));
     }
 
+    @Test
+    void create_throwsWarning_whenNotConfirmed() {
+        // Χωρίς ωράριο = εκτός ωραρίου = προειδοποίηση. Με false → άρνηση (422 στο HTTP).
+        assertThrows(WarningNotConfirmedException.class,
+                () -> appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), false));
+    }
+
+    @Test
+    void create_throwsBusinessRule_whenMoreThanSixMonthsAhead() {
+        LocalDateTime farStart = LocalDateTime.now().plusMonths(7);
+
+        assertThrows(BusinessRuleException.class,
+                () -> appointmentService.create(maria, eleni, farStart, farStart.plusMinutes(40),
+                        maria, Set.of(gel), true));
+    }
+
+    @Test
+    void create_throwsBusinessRule_whenEndIsNotAfterStart() {
+        assertThrows(BusinessRuleException.class,
+                () -> appointmentService.create(maria, eleni, start, start, maria, Set.of(gel), true));
+    }
+
+    @Test
+    void create_throwsBusinessRule_whenNoServices() {
+        assertThrows(BusinessRuleException.class,
+                () -> appointmentService.create(maria, eleni, start, end, maria, Set.of(), true));
+    }
+
+    @Test
+    void create_throwsNotFound_whenClientBelongsToOtherShop() {
+        Shop otherShop = shopRepository.save(new Shop("Μαγαζί φίλης"));
+        Client otherClient = clientRepository.save(new Client(otherShop, "Ξένη", "6900000002"));
+
+        assertThrows(NotFoundException.class,
+                () -> appointmentService.create(maria, otherClient, start, end, maria, Set.of(gel), true));
+    }
+
+    @Test
+    void create_allowsSameTime_whenPreviousAppointmentCancelled() {
+        Appointment first = appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true);
+        first.cancel(maria);
+        appointmentRepository.saveAndFlush(first);
+
+        Appointment second = appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true);
+
+        assertNotNull(second.getId());
+    }
+
+    // E1: ο κανόνας «όχι επικάλυψη» ισχύει και ΜΕΣΑ στη βάση (exclusion constraint, V2).
+    // Παρακάμπτουμε επίτηδες το service: γράφουμε κατευθείαν με το repository.
+    @Test
+    void database_rejectsOverlappingActiveAppointments() {
+        appointmentRepository.saveAndFlush(new Appointment(maria, eleni, start, end, maria, Set.of(gel)));
+        Appointment overlapping = new Appointment(maria, eleni, start.plusMinutes(20), end.plusMinutes(20),
+                maria, Set.of(gel));
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> appointmentRepository.saveAndFlush(overlapping));
+    }
 }
