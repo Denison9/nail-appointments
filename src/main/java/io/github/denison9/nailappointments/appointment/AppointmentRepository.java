@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
@@ -29,5 +30,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findByShopIdAndTechnicianIdAndStatusAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(
             Long shopId, Long technicianId, AppointmentStatus status, LocalDateTime from, LocalDateTime to);
+
+    Optional<Appointment> findByIdAndShopId(Long id, Long shopId);
 
 }

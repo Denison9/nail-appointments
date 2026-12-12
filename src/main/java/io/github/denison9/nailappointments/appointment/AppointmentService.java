@@ -17,7 +17,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.swing.plaf.PanelUI;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,7 +29,7 @@ import java.util.Set;
 @Service
 public class AppointmentService {
 
-    private  final AppointmentRepository appointmentRepository;
+    private final AppointmentRepository appointmentRepository;
     private final int maxReservationDate;
     private final WorkingHoursRepository workingHoursRepository;
     private final TechnicianRepository technicianRepository;
@@ -46,12 +45,12 @@ public class AppointmentService {
         this.salonServiceRepository = salonServiceRepository;
     }
 
-    public void checkTime (Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {
-        if (!endAt.isAfter(startAt)){
+    public void checkTime(Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {
+        if (!endAt.isAfter(startAt)) {
             throw new BusinessRuleException("Η ώρα τέλους πρέπει να είναι μετά την ώρα αρχής.");
         }
 
-        if (appointmentRepository.existsOverlap(technicianId,startAt,endAt)){
+        if (appointmentRepository.existsOverlap(technicianId, startAt, endAt)) {
             throw new AppointmentOverlapException("Η τεχνήτρια έχει ήδη ραντεβού αυτές τις ώρες. Διάλεξε άλλη ώρα ή άλλη τεχνήτρια.");
         }
     }
@@ -86,62 +85,62 @@ public class AppointmentService {
 
     @Transactional
     public Appointment create(Technician technician, Client client, LocalDateTime startAt, LocalDateTime endAt,
-                              Technician createdBy, Set<SalonService> services, boolean confirmWarnings){
+                              Technician createdBy, Set<SalonService> services, boolean confirmWarnings) {
 
-        if (services.isEmpty()){
+        if (services.isEmpty()) {
             throw new BusinessRuleException("Πρέπει να καταχωρηθεί έστω και μία υπηρεσία");
         }
 
-        if (!client.getShop().getId().equals(createdBy.getShop().getId())){
+        if (!client.getShop().getId().equals(createdBy.getShop().getId())) {
             throw new NotFoundException("Δεν βρέθηκε");
         }
 
-        if (!technician.getShop().getId().equals(createdBy.getShop().getId())){
+        if (!technician.getShop().getId().equals(createdBy.getShop().getId())) {
             throw new NotFoundException("Δεν βρέθηκε");
         }
 
-        for (SalonService s : services){
-            if (!s.getShop().getId().equals(createdBy.getShop().getId())){
+        for (SalonService s : services) {
+            if (!s.getShop().getId().equals(createdBy.getShop().getId())) {
                 throw new NotFoundException("Δεν βρέθηκε");
             }
         }
 
         if (startAt.isAfter(LocalDateTime.now().plusMonths(maxReservationDate))) {
-            throw new BusinessRuleException("Δεν κλείνονται ραντεβού πάνω από "  + maxReservationDate + " μήνες μπροστά. Έλεγξε την ημερομηνία.");
+            throw new BusinessRuleException("Δεν κλείνονται ραντεβού πάνω από " + maxReservationDate + " μήνες μπροστά. Έλεγξε την ημερομηνία.");
         }
 
 
-        checkTime(technician.getId(), startAt,endAt);
+        checkTime(technician.getId(), startAt, endAt);
         List<String> warnings = new ArrayList<>();
 
-        if ( startAt.isBefore(LocalDateTime.now())){
+        if (startAt.isBefore(LocalDateTime.now())) {
             warnings.add("Το ραντεβού είναι στο παρελθόν.");
         }
 
-        if ( !fitsWorkingHours(technician.getId(), startAt,endAt)){
+        if (!fitsWorkingHours(technician.getId(), startAt, endAt)) {
             warnings.add("Το ραντεβού είναι εκτός ωραρίου.");
         }
 
         if (!warnings.isEmpty() && !confirmWarnings) {
-            throw new WarningNotConfirmedException(String.join(" ", warnings)+" Θέλεις σίγουρα να καταχωρηθεί;");
+            throw new WarningNotConfirmedException(String.join(" ", warnings) + " Θέλεις σίγουρα να καταχωρηθεί;");
         }
 
-        Appointment appointment = new Appointment(technician,client,startAt,endAt,createdBy,services);
+        Appointment appointment = new Appointment(technician, client, startAt, endAt, createdBy, services);
         try {
             return appointmentRepository.saveAndFlush(appointment);
-        } catch (DataIntegrityViolationException e){
+        } catch (DataIntegrityViolationException e) {
             throw new AppointmentOverlapException("Η ώρα μόλις κλείστηκε από άλλη τεχνήτρια. Διάλεξε άλλη ώρα.");
         }
     }
 
-    private boolean fitsWorkingHours(Long technicianId, LocalDateTime startAt, LocalDateTime endAt){
+    private boolean fitsWorkingHours(Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {
         if (!startAt.toLocalDate().equals(endAt.toLocalDate())) {
             return false;
         }
         DayOfWeek day = startAt.getDayOfWeek();
         LocalTime from = startAt.toLocalTime();
         LocalTime to = endAt.toLocalTime();
-        List<WorkingHours> hours = workingHoursRepository.findByTechnicianIdAndDayOfWeek(technicianId,day);
+        List<WorkingHours> hours = workingHoursRepository.findByTechnicianIdAndDayOfWeek(technicianId, day);
         boolean fits = false;
         for (WorkingHours h : hours) {
             boolean startsOk = !from.isBefore(h.getStartTime());
@@ -153,22 +152,27 @@ public class AppointmentService {
         return fits;
     }
 
-    public int suggestDuration(Set<SalonService> services){
+    public int suggestDuration(Set<SalonService> services) {
         int total = 0;
-        for (SalonService s : services){
+        for (SalonService s : services) {
             total += s.getDefaultDurationMinutes();
         }
         return total;
     }
 
-    public List<Appointment> findForDay(Long shopId, LocalDate day, Long technicianId){
+    public List<Appointment> findForDay(Long shopId, LocalDate day, Long technicianId) {
         LocalDateTime from = day.atStartOfDay();
         LocalDateTime to = day.plusDays(1).atStartOfDay();
 
-        if (technicianId == null){
-            return appointmentRepository.findByShopIdAndStatusAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(shopId,AppointmentStatus.ACTIVE,from,to);
+        if (technicianId == null) {
+            return appointmentRepository.findByShopIdAndStatusAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(shopId, AppointmentStatus.ACTIVE, from, to);
         }
-        return appointmentRepository. findByShopIdAndTechnicianIdAndStatusAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(shopId,technicianId,AppointmentStatus.ACTIVE,from,to);
+        return appointmentRepository.findByShopIdAndTechnicianIdAndStatusAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(shopId, technicianId, AppointmentStatus.ACTIVE, from, to);
+    }
+
+    public Appointment findById(Long id, Long shopId) {
+        return appointmentRepository.findByIdAndShopId(id, shopId)
+                .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
     }
 
 }

@@ -12,16 +12,20 @@ public record AppointmentResponse(
         String technicianName,
         Long clientId,
         String clientName,
+        String clientPhone,
         LocalDateTime startAt,
         LocalDateTime endAt,
         Set<Long> serviceIds,
-        AppointmentStatus status
+        AppointmentStatus status,
+        Set<String> serviceNames
 ) {
 
     public static AppointmentResponse from(Appointment appointment) {
         Set<Long> serviceIds = new HashSet<>();
+        Set<String> serviceNames = new HashSet<>();
         for (SalonService service : appointment.getServices()) {
             serviceIds.add(service.getId());
+            serviceNames.add(service.getName());
         }
 
         return new AppointmentResponse(
@@ -30,10 +34,12 @@ public record AppointmentResponse(
                 appointment.getTechnician().getDisplayName(),
                 appointment.getClient().getId(),
                 appointment.getClient().getFullName(),
+                appointment.getClient().getPhone(),
                 appointment.getStartAt(),
                 appointment.getEndAt(),
                 serviceIds,
-                appointment.getStatus()
-        );
+                appointment.getStatus(),
+                serviceNames
+                );
     }
 }

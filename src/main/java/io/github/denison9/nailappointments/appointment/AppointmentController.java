@@ -39,4 +39,11 @@ public class AppointmentController {
 
     }
 
+    @GetMapping("/{id}")
+    public AppointmentResponse findById(@PathVariable Long id,
+                                        @AuthenticationPrincipal Jwt jwt) {
+        Long shopId = jwt.getClaim("shopId");
+        return AppointmentResponse.from(appointmentService.findById(id, shopId));
+    }
+
 }
