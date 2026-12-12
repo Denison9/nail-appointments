@@ -6,6 +6,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/appointments")
 public class AppointmentController {
@@ -25,4 +28,15 @@ public class AppointmentController {
         Appointment saved = appointmentService.create(request, createdById);
         return AppointmentResponse.from(saved);
     }
+
+    @GetMapping
+    public List<AppointmentResponse> findForDay(@RequestParam LocalDate date,
+                                                @RequestParam(required = false) Long technicianId,
+                                                @AuthenticationPrincipal Jwt jwt){
+
+        Long shopId = jwt.getClaim("shopId");
+        return appointmentService.findForDay(shopId,date,technicianId).stream().map(AppointmentResponse::from).toList();
+
+    }
+
 }

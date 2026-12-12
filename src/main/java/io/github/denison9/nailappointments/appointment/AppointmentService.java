@@ -17,7 +17,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.swing.plaf.PanelUI;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -157,6 +159,16 @@ public class AppointmentService {
             total += s.getDefaultDurationMinutes();
         }
         return total;
+    }
+
+    public List<Appointment> findForDay(Long shopId, LocalDate day, Long technicianId){
+        LocalDateTime from = day.atStartOfDay();
+        LocalDateTime to = day.plusDays(1).atStartOfDay();
+
+        if (technicianId == null){
+            return appointmentRepository.findByShopIdAndStatusAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(shopId,AppointmentStatus.ACTIVE,from,to);
+        }
+        return appointmentRepository. findByShopIdAndTechnicianIdAndStatusAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(shopId,technicianId,AppointmentStatus.ACTIVE,from,to);
     }
 
 }
