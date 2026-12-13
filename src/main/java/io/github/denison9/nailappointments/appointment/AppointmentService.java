@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -38,14 +39,16 @@ public class AppointmentService {
     private final TechnicianRepository technicianRepository;
     private final ClientRepository clientRepository;
     private final SalonServiceRepository salonServiceRepository;
+    private final Clock clock;
 
-    public AppointmentService(AppointmentRepository appointmentRepository, @Value("${appointments.max-reservation}") int maxReservationDate, WorkingHoursRepository workingHoursRepository, TechnicianRepository technicianRepository, ClientRepository clientRepository, SalonServiceRepository salonServiceRepository) {
+    public AppointmentService(AppointmentRepository appointmentRepository, @Value("${appointments.max-reservation}") int maxReservationDate, WorkingHoursRepository workingHoursRepository, TechnicianRepository technicianRepository, ClientRepository clientRepository, SalonServiceRepository salonServiceRepository, Clock clock) {
         this.appointmentRepository = appointmentRepository;
         this.maxReservationDate = maxReservationDate;
         this.workingHoursRepository = workingHoursRepository;
         this.technicianRepository = technicianRepository;
         this.clientRepository = clientRepository;
         this.salonServiceRepository = salonServiceRepository;
+        this.clock = clock;
     }
 
     public void checkTime(Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {
@@ -113,7 +116,8 @@ public class AppointmentService {
             }
         }
 
-        if (startAt.isAfter(LocalDateTime.now().plusMonths(maxReservationDate))) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (startAt.isAfter(now.plusMonths(maxReservationDate))) {
             throw new BusinessRuleException("Δεν κλείνονται ραντεβού πάνω από " + maxReservationDate + " μήνες μπροστά. Έλεγξε την ημερομηνία.");
         }
 
@@ -121,7 +125,7 @@ public class AppointmentService {
         checkTime(technician.getId(), startAt, endAt);
         List<String> warnings = new ArrayList<>();
 
-        if (startAt.isBefore(LocalDateTime.now())) {
+        if (startAt.isBefore(now)) {
             warnings.add("Το ραντεβού είναι στο παρελθόν.");
         }
 
@@ -133,7 +137,7 @@ public class AppointmentService {
             throw new WarningNotConfirmedException(String.join(" ", warnings) + " Θέλεις σίγουρα να καταχωρηθεί;");
         }
 
-        Appointment appointment = new Appointment(technician, client, startAt, endAt, createdBy, services);
+        Appointment appointment = new Appointment(technician, client, startAt, endAt, createdBy, services, now);
         try {
             return appointmentRepository.saveAndFlush(appointment);
         } catch (DataIntegrityViolationException e) {
@@ -208,7 +212,7 @@ public class AppointmentService {
         Appointment appointment = findById(id, shopId);
         Technician technician = technicianRepository.findByIdAndShopId(technicianId, shopId)
                 .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
-        appointment.cancel(technician);
+        appointment.cancel(technician, LocalDateTime.now(clock));
         // flush εδώ: αν υπάρχει σύγκρουση έκδοσης, να φανεί μέσα στη μέθοδο
         // (ObjectOptimisticLockingFailureException) και όχι στο commit.
         return appointmentRepository.saveAndFlush(appointment);

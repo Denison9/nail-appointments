@@ -119,7 +119,7 @@ class AppointmentServiceTest {
     @Test
     void create_allowsSameTime_whenPreviousAppointmentCancelled() {
         Appointment first = appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true);
-        first.cancel(maria);
+        first.cancel(maria, LocalDateTime.now());
         appointmentRepository.saveAndFlush(first);
 
         Appointment second = appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true);
@@ -131,9 +131,10 @@ class AppointmentServiceTest {
     // Παρακάμπτουμε επίτηδες το service: γράφουμε κατευθείαν με το repository.
     @Test
     void database_rejectsOverlappingActiveAppointments() {
-        appointmentRepository.saveAndFlush(new Appointment(maria, eleni, start, end, maria, Set.of(gel)));
+        appointmentRepository.saveAndFlush(new Appointment(maria, eleni, start, end, maria, Set.of(gel),
+                LocalDateTime.now()));
         Appointment overlapping = new Appointment(maria, eleni, start.plusMinutes(20), end.plusMinutes(20),
-                maria, Set.of(gel));
+                maria, Set.of(gel), LocalDateTime.now());
 
         assertThrows(DataIntegrityViolationException.class,
                 () -> appointmentRepository.saveAndFlush(overlapping));

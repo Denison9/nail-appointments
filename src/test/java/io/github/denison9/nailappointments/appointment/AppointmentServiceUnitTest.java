@@ -21,8 +21,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -58,7 +60,8 @@ class AppointmentServiceUnitTest {
     void setUp() {
         // Φτιάχνουμε το service με το χέρι: 6 = μήνες μπροστά (όπως στο application.properties).
         appointmentService = new AppointmentService(appointmentRepository, 6, workingHoursRepository,
-                technicianRepository, clientRepository, salonServiceRepository);
+                technicianRepository, clientRepository, salonServiceRepository,
+                Clock.system(ZoneId.of("Europe/Athens")));
 
         // Χωρίς βάση δεν μπαίνουν id μόνα τους, οπότε τα βάζουμε εμείς.
         Shop shop = new Shop("Μαγαζί μαμάς");

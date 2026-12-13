@@ -68,7 +68,7 @@ public class Appointment {
 
 
     public Appointment(Technician technician, Client client, LocalDateTime startAt, LocalDateTime endAt,
-                       Technician createdBy, Set<SalonService> services) {
+                       Technician createdBy, Set<SalonService> services, LocalDateTime createdAt) {
         this.technician = technician;
         this.shop = technician.getShop();
         this.client = client;
@@ -76,7 +76,7 @@ public class Appointment {
         this.endAt = endAt;
         this.createdBy = createdBy;
         this.status = AppointmentStatus.ACTIVE;
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = createdAt;
         this.services.addAll(services);
     }
 
@@ -132,12 +132,12 @@ public class Appointment {
         return services;
     }
 
-    public void cancel(Technician technician){
+    public void cancel(Technician technician, LocalDateTime cancelledAt) {
         if (this.status == AppointmentStatus.CANCELLED){
             throw new AppointmentAlreadyCancelledException("Το ραντεβού έχει ήδη ακυρωθεί");
         }
         this.status = AppointmentStatus.CANCELLED;
-        this.cancelledAt = LocalDateTime.now();
+        this.cancelledAt = cancelledAt;
         this.cancelledBy = technician;
     }
 }
