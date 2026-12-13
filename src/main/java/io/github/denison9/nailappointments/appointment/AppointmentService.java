@@ -10,10 +10,12 @@ import io.github.denison9.nailappointments.technician.TechnicianRepository;
 import io.github.denison9.nailappointments.workinghours.WorkingHours;
 import io.github.denison9.nailappointments.workinghours.WorkingHoursRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,6 +27,8 @@ import java.util.Set;
 
 @Service
 public class AppointmentService {
+
+    private static final String EXCLUSION_VIOLATION = "23P01";
 
     private final AppointmentRepository appointmentRepository;
     private final int maxReservationDate;
@@ -126,8 +130,18 @@ public class AppointmentService {
         try {
             return appointmentRepository.saveAndFlush(appointment);
         } catch (DataIntegrityViolationException e) {
-            throw new AppointmentOverlapException("Η ώρα μόλις κλείστηκε από άλλη τεχνήτρια. Διάλεξε άλλη ώρα.");
+            if (isOverlapViolation(e)) {
+                throw new AppointmentOverlapException("Η ώρα μόλις κλείστηκε από άλλη τεχνήτρια. Διάλεξε άλλη ώρα.");
+            }
+            throw e;
         }
+    }
+
+    // Μόνο το exclusion constraint (V2) σημαίνει «διπλοκράτηση». Το PostgreSQL δίνει
+    // SQLState 23P01 (exclusion_violation) μόνο σε αυτό. FK, NOT NULL κ.λπ. περνάνε ως έχουν.
+    private boolean isOverlapViolation(DataIntegrityViolationException e) {
+        Throwable cause = NestedExceptionUtils.getMostSpecificCause(e);
+        return cause instanceof SQLException sql && EXCLUSION_VIOLATION.equals(sql.getSQLState());
     }
 
     private boolean fitsWorkingHours(Long technicianId, LocalDateTime startAt, LocalDateTime endAt) {

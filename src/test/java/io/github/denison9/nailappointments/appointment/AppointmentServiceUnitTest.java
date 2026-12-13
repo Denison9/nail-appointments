@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -157,10 +158,24 @@ class AppointmentServiceUnitTest {
     void create_throwsOverlap_whenDatabaseConstraintFails() {
         databaseFindsEverything();
         when(appointmentRepository.saveAndFlush(any(Appointment.class)))
-                .thenThrow(new DataIntegrityViolationException("no_overlapping_active_appointments"));
+                .thenThrow(new DataIntegrityViolationException("no_overlapping_active_appointments",
+                        new SQLException("conflicting key value violates exclusion constraint", "23P01")));
         CreateAppointmentRequest request =
                 new CreateAppointmentRequest(7L, 11L, start, Set.of(7L), null, true);
 
         assertThrows(AppointmentOverlapException.class, () -> appointmentService.create(request, 7L));
+    }
+
+    // Άλλη παραβίαση (εδώ foreign key, 23503) ΔΕΝ πρέπει να εμφανίζεται ως «η ώρα κλείστηκε».
+    @Test
+    void create_rethrowsOriginal_whenOtherConstraintFails() {
+        databaseFindsEverything();
+        when(appointmentRepository.saveAndFlush(any(Appointment.class)))
+                .thenThrow(new DataIntegrityViolationException("fk violation",
+                        new SQLException("violates foreign key constraint", "23503")));
+        CreateAppointmentRequest request =
+                new CreateAppointmentRequest(7L, 11L, start, Set.of(7L), null, true);
+
+        assertThrows(DataIntegrityViolationException.class, () -> appointmentService.create(request, 7L));
     }
 }
