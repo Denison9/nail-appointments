@@ -3,6 +3,7 @@ package io.github.denison9.nailappointments.appointment;
 import io.github.denison9.nailappointments.client.Client;
 import io.github.denison9.nailappointments.client.ClientRepository;
 import io.github.denison9.nailappointments.exception.AppointmentOverlapException;
+import io.github.denison9.nailappointments.exception.BusinessRuleException;
 import io.github.denison9.nailappointments.exception.NotFoundException;
 import io.github.denison9.nailappointments.exception.WarningNotConfirmedException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
@@ -133,6 +134,36 @@ class AppointmentServiceUnitTest {
         Appointment saved = appointmentService.create(request, 7L);
 
         assertEquals(start.plusMinutes(40), saved.getEndAt());
+    }
+
+    @Test
+    void create_rejectsAutomaticDuration_overMaximum() {
+        // Δύο υπηρεσίες των 400 λεπτών = 800 > 720. Το @Max του request δεν το πιάνει,
+        // γιατί η διάρκεια δεν δόθηκε με το χέρι: πρέπει να το πιάσει το service.
+        SalonService longOne = new SalonService(gel.getShop(), "Μακρύ 1", 400);
+        ReflectionTestUtils.setField(longOne, "id", 21L);
+        SalonService longTwo = new SalonService(gel.getShop(), "Μακρύ 2", 400);
+        ReflectionTestUtils.setField(longTwo, "id", 22L);
+        when(technicianRepository.findById(7L)).thenReturn(Optional.of(maria));
+        when(clientRepository.findById(11L)).thenReturn(Optional.of(eleni));
+        when(salonServiceRepository.findAllById(Set.of(21L, 22L))).thenReturn(List.of(longOne, longTwo));
+        CreateAppointmentRequest request =
+                new CreateAppointmentRequest(7L, 11L, start, Set.of(21L, 22L), null, true);
+
+        assertThrows(BusinessRuleException.class, () -> appointmentService.create(request, 7L));
+        verify(appointmentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void create_acceptsDuration_exactlyAtMaximum() {
+        databaseFindsEverything();
+        saveSucceeds();
+        CreateAppointmentRequest request = new CreateAppointmentRequest(
+                7L, 11L, start, Set.of(7L), AppointmentService.MAX_DURATION_MINUTES, true);
+
+        Appointment saved = appointmentService.create(request, 7L);
+
+        assertEquals(start.plusMinutes(AppointmentService.MAX_DURATION_MINUTES), saved.getEndAt());
     }
 
     @Test

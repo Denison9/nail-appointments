@@ -13,8 +13,7 @@ public record CreateAppointmentRequest(
         @NotNull Long clientId,
         @NotNull LocalDateTime startAt,
         @NotEmpty Set<Long> serviceIds,
-        // 720 λεπτά = 12 ώρες: όριο ασφαλείας για λάθος πληκτρολόγησης, όχι κανόνας του μαγαζιού.
-        @Positive @Max(720) Integer durationMinutes,
+        @Positive @Max(AppointmentService.MAX_DURATION_MINUTES) Integer durationMinutes,
         Boolean confirmWarnings
 ) {
 }

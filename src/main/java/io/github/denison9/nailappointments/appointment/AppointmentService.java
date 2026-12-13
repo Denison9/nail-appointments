@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -32,6 +33,10 @@ import java.util.Set;
 public class AppointmentService {
 
     private static final String EXCLUSION_VIOLATION = "23P01";
+
+    // 720 λεπτά = 12 ώρες: όριο ασφαλείας για λάθος πληκτρολόγησης, όχι κανόνας του μαγαζιού.
+    // Ισχύει και για τη χειροκίνητη διάρκεια (@Max στο request) και για την αυτόματη από τις υπηρεσίες.
+    public static final int MAX_DURATION_MINUTES = 720;
 
     private final AppointmentRepository appointmentRepository;
     private final int maxReservationDate;
@@ -114,6 +119,11 @@ public class AppointmentService {
             if (!s.isActive()) {
                 throw new BusinessRuleException("Η υπηρεσία «" + s.getName() + "» δεν είναι πια διαθέσιμη.");
             }
+        }
+
+        if (Duration.between(startAt, endAt).toMinutes() > MAX_DURATION_MINUTES) {
+            throw new BusinessRuleException("Το ραντεβού δεν μπορεί να ξεπερνά τις "
+                    + MAX_DURATION_MINUTES / 60 + " ώρες. Έλεγξε τη διάρκεια ή τις υπηρεσίες.");
         }
 
         LocalDateTime now = LocalDateTime.now(clock);
