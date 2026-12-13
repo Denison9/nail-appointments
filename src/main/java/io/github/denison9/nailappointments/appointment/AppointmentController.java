@@ -52,7 +52,6 @@ public class AppointmentController {
 
         Long shopId =jwt.getClaim("shopId");
         Long technicianId = jwt.getClaim("technicianId");
-        appointmentService.cancel(id, shopId, technicianId);
         return AppointmentResponse.from(appointmentService.findById(id,shopId));
     }
 
