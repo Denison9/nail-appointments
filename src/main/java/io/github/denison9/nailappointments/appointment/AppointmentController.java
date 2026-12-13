@@ -52,7 +52,7 @@ public class AppointmentController {
 
         Long shopId =jwt.getClaim("shopId");
         Long technicianId = jwt.getClaim("technicianId");
-        return AppointmentResponse.from(appointmentService.findById(id,shopId));
+        return AppointmentResponse.from(appointmentService.cancel(id,shopId,technicianId));
     }
 
 }
