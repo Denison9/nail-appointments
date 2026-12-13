@@ -105,6 +105,9 @@ public class AppointmentService {
             if (!s.getShop().getId().equals(createdBy.getShop().getId())) {
                 throw new NotFoundException("Δεν βρέθηκε");
             }
+            if (!s.isActive()) {
+                throw new BusinessRuleException("Η υπηρεσία «" + s.getName() + "» δεν είναι πια διαθέσιμη.");
+            }
         }
 
         if (startAt.isAfter(LocalDateTime.now().plusMonths(maxReservationDate))) {

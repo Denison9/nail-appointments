@@ -138,4 +138,13 @@ class AppointmentServiceTest {
         assertThrows(DataIntegrityViolationException.class,
                 () -> appointmentRepository.saveAndFlush(overlapping));
     }
+
+    // Ανενεργή υπηρεσία (π.χ. το μαγαζί σταμάτησε να την κάνει) δεν μπαίνει σε νέο ραντεβού.
+    @Test
+    void create_throwsBusinessRule_whenServiceInactive() {
+        gel.setActive(false);
+
+        assertThrows(BusinessRuleException.class,
+                () -> appointmentService.create(maria, eleni, start, end, maria, Set.of(gel), true));
+    }
 }
