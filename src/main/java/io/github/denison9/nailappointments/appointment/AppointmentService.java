@@ -20,6 +20,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -79,9 +80,11 @@ public class AppointmentService {
         } else {
             duration = request.durationMinutes();
         }
-        LocalDateTime endAt = request.startAt().plusMinutes(duration);
+        // Τα ραντεβού μετράνε σε λεπτά: 10:00:37.123 γίνεται 10:00.
+        LocalDateTime startAt = request.startAt().truncatedTo(ChronoUnit.MINUTES);
+        LocalDateTime endAt = startAt.plusMinutes(duration);
 
-        return create(technician, client, request.startAt(), endAt,
+        return create(technician, client, startAt, endAt,
                 createdBy, services, Boolean.TRUE.equals(request.confirmWarnings()));
     }
 

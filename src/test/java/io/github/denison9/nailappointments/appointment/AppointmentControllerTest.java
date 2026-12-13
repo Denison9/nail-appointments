@@ -149,4 +149,13 @@ class AppointmentControllerTest {
                 """.formatted(mariaId, clientId, nextDayAt(DayOfWeek.THURSDAY, 10), serviceId))
                 .andExpect(status().isCreated());
     }
+
+    @Test
+    void create_returns400_whenDurationTooLong() throws Exception {
+        postAppointment("""
+                {"technicianId": %d, "clientId": %d, "startAt": "%s", "serviceIds": [%d],
+                 "durationMinutes": 50000}
+                """.formatted(mariaId, clientId, nextDayAt(DayOfWeek.WEDNESDAY, 10), serviceId))
+                .andExpect(status().isBadRequest());
+    }
 }

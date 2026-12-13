@@ -214,4 +214,17 @@ class AppointmentServiceUnitTest {
 
         assertThrows(WarningNotConfirmedException.class, () -> appointmentService.create(request, 7L));
     }
+
+    @Test
+    void create_truncatesStartToMinutes() {
+        databaseFindsEverything();
+        saveSucceeds();
+        CreateAppointmentRequest request =
+                new CreateAppointmentRequest(7L, 11L, start.plusSeconds(37).plusNanos(123_000_000),
+                        Set.of(7L), null, true);
+
+        Appointment saved = appointmentService.create(request, 7L);
+
+        assertEquals(start, saved.getStartAt());
+    }
 }
