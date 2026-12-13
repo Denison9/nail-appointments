@@ -97,4 +97,24 @@ class AuthControllerTest {
         mockMvc.perform(get("/auth/me").header("Authorization", "Bearer not-a-real-token"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void login_returns400_whenUsernameBlank() throws Exception {
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "", "password": "test1234"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void login_returns400_whenPasswordMissing() throws Exception {
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "maria"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
 }
