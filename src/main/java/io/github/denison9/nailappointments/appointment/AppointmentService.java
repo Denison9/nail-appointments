@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -151,16 +152,26 @@ public class AppointmentService {
         DayOfWeek day = startAt.getDayOfWeek();
         LocalTime from = startAt.toLocalTime();
         LocalTime to = endAt.toLocalTime();
-        List<WorkingHours> hours = workingHoursRepository.findByTechnicianIdAndDayOfWeek(technicianId, day);
-        boolean fits = false;
+        List<WorkingHours> hours = new ArrayList<>(
+                workingHoursRepository.findByTechnicianIdAndDayOfWeek(technicianId, day));
+        hours.sort(Comparator.comparing(WorkingHours::getStartTime));
+
+        // Προχωράμε από την ώρα έναρξης και «καλύπτουμε» χρόνο με τα διαστήματα στη σειρά.
+        // Έτσι το 10-14 + 14-18 λειτουργεί σαν ένα 10-18 (το 13:30-14:30 χωράει),
+        // ενώ το 10-14 + 17-21 αφήνει κενό (το 13:30-14:30 δεν χωράει).
+        LocalTime coveredUntil = from;
         for (WorkingHours h : hours) {
-            boolean startsOk = !from.isBefore(h.getStartTime());
-            boolean endsOk = !to.isAfter(h.getEndTime());
-            if (startsOk && endsOk) {
-                fits = true;
+            if (h.getStartTime().isAfter(coveredUntil)) {
+                break; // κενό στο ωράριο πριν φτάσουμε στο τέλος του ραντεβού
+            }
+            if (h.getEndTime().isAfter(coveredUntil)) {
+                coveredUntil = h.getEndTime();
+            }
+            if (!coveredUntil.isBefore(to)) {
+                return true;
             }
         }
-        return fits;
+        return false;
     }
 
     public int suggestDuration(Set<SalonService> services) {

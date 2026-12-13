@@ -10,6 +10,7 @@ import io.github.denison9.nailappointments.salonservice.SalonServiceRepository;
 import io.github.denison9.nailappointments.shop.Shop;
 import io.github.denison9.nailappointments.technician.Technician;
 import io.github.denison9.nailappointments.technician.TechnicianRepository;
+import io.github.denison9.nailappointments.workinghours.WorkingHours;
 import io.github.denison9.nailappointments.workinghours.WorkingHoursRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -177,5 +179,39 @@ class AppointmentServiceUnitTest {
                 new CreateAppointmentRequest(7L, 11L, start, Set.of(7L), null, true);
 
         assertThrows(DataIntegrityViolationException.class, () -> appointmentService.create(request, 7L));
+    }
+
+    // Ωράριο σε δύο συνεχόμενα κομμάτια (10-14 και 14-18): το 13:30-14:30 είναι ΜΕΣΑ στο ωράριο.
+    @Test
+    void create_noWarning_whenAppointmentSpansAdjacentWorkingHours() {
+        databaseFindsEverything();
+        saveSucceeds();
+        LocalDateTime at1330 = start.withHour(13).withMinute(30);
+        when(workingHoursRepository.findByTechnicianIdAndDayOfWeek(7L, at1330.getDayOfWeek()))
+                .thenReturn(List.of(
+                        new WorkingHours(maria, at1330.getDayOfWeek(), LocalTime.of(14, 0), LocalTime.of(18, 0)),
+                        new WorkingHours(maria, at1330.getDayOfWeek(), LocalTime.of(10, 0), LocalTime.of(14, 0))));
+        // confirmWarnings = false: αν έβγαινε προειδοποίηση, θα είχαμε WarningNotConfirmedException.
+        CreateAppointmentRequest request =
+                new CreateAppointmentRequest(7L, 11L, at1330, Set.of(7L), 60, false);
+
+        Appointment saved = appointmentService.create(request, 7L);
+
+        assertEquals(at1330.plusMinutes(60), saved.getEndAt());
+    }
+
+    // Ωράριο με κενό (10-14 και 17-21): το 13:30-14:30 βγαίνει έξω, άρα προειδοποίηση.
+    @Test
+    void create_warns_whenAppointmentFallsIntoWorkingHoursGap() {
+        databaseFindsEverything();
+        LocalDateTime at1330 = start.withHour(13).withMinute(30);
+        when(workingHoursRepository.findByTechnicianIdAndDayOfWeek(7L, at1330.getDayOfWeek()))
+                .thenReturn(List.of(
+                        new WorkingHours(maria, at1330.getDayOfWeek(), LocalTime.of(10, 0), LocalTime.of(14, 0)),
+                        new WorkingHours(maria, at1330.getDayOfWeek(), LocalTime.of(17, 0), LocalTime.of(21, 0))));
+        CreateAppointmentRequest request =
+                new CreateAppointmentRequest(7L, 11L, at1330, Set.of(7L), 60, false);
+
+        assertThrows(WarningNotConfirmedException.class, () -> appointmentService.create(request, 7L));
     }
 }
