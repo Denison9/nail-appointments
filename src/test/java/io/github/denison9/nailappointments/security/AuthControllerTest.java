@@ -26,7 +26,7 @@ class AuthControllerTest {
     MockMvc mockMvc;
 
     private String login(String username, String password) throws Exception {
-        String body = mockMvc.perform(post("/auth/login")
+        String body = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "%s", "password": "%s"}
@@ -38,7 +38,7 @@ class AuthControllerTest {
 
     @Test
     void login_returnsToken_whenCredentialsCorrect() throws Exception {
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "maria", "password": "test1234"}
@@ -49,7 +49,7 @@ class AuthControllerTest {
 
     @Test
     void login_returns401_whenPasswordWrong() throws Exception {
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "maria", "password": "wrong"}
@@ -59,7 +59,7 @@ class AuthControllerTest {
 
     @Test
     void login_returns401_whenUserUnknown() throws Exception {
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "nobody", "password": "test1234"}
@@ -69,7 +69,7 @@ class AuthControllerTest {
 
     @Test
     void login_returns400_whenJsonBroken() throws Exception {
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":"))
                 .andExpect(status().isBadRequest());
@@ -79,7 +79,7 @@ class AuthControllerTest {
     void me_returnsLoggedInTechnician_whenTokenValid() throws Exception {
         String token = login("maria", "test1234");
 
-        mockMvc.perform(get("/auth/me").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("maria"))
                 .andExpect(jsonPath("$.technicianId").isNumber())
@@ -88,19 +88,19 @@ class AuthControllerTest {
 
     @Test
     void me_returns401_withoutToken() throws Exception {
-        mockMvc.perform(get("/auth/me"))
+        mockMvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void me_returns401_whenTokenInvalid() throws Exception {
-        mockMvc.perform(get("/auth/me").header("Authorization", "Bearer not-a-real-token"))
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer not-a-real-token"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void login_returns400_whenUsernameBlank() throws Exception {
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "", "password": "test1234"}
@@ -110,7 +110,7 @@ class AuthControllerTest {
 
     @Test
     void login_returns400_whenPasswordMissing() throws Exception {
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"username": "maria"}
