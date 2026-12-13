@@ -192,7 +192,9 @@ public class AppointmentService {
         Technician technician = technicianRepository.findById(technicianId)
                 .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
         appointment.cancel(technician);
-        return appointment;
+        // flush εδώ: αν υπάρχει σύγκρουση έκδοσης, να φανεί μέσα στη μέθοδο
+        // (ObjectOptimisticLockingFailureException) και όχι στο commit.
+        return appointmentRepository.saveAndFlush(appointment);
     }
 
 }

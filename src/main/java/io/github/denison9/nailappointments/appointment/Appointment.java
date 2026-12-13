@@ -60,6 +60,12 @@ public class Appointment {
             inverseJoinColumns = @JoinColumn(name = "service_id"))
     private Set<SalonService> services = new HashSet<>();
 
+    // Optimistic locking: κάθε UPDATE γίνεται «... WHERE id = ? AND version = ?».
+    // Αν άλλη τεχνήτρια άλλαξε το ραντεβού στο μεταξύ, ενημερώνονται 0 γραμμές
+    // και το Hibernate πετάει εξαίρεση αντί να γράψει από πάνω.
+    @Version
+    private Long version;
+
 
     public Appointment(Technician technician, Client client, LocalDateTime startAt, LocalDateTime endAt,
                        Technician createdBy, Set<SalonService> services) {
