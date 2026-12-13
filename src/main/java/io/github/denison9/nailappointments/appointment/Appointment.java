@@ -132,6 +132,10 @@ public class Appointment {
         return services;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public void cancel(Technician technician, LocalDateTime cancelledAt) {
         if (this.status == AppointmentStatus.CANCELLED){
             throw new AppointmentAlreadyCancelledException("Το ραντεβού έχει ήδη ακυρωθεί");

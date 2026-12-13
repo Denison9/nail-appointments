@@ -1,5 +1,6 @@
 package io.github.denison9.nailappointments.appointment;
 
+import com.jayway.jsonpath.JsonPath;
 import io.github.denison9.nailappointments.client.Client;
 import io.github.denison9.nailappointments.client.ClientRepository;
 import io.github.denison9.nailappointments.salonservice.SalonService;
@@ -24,6 +25,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.TemporalAdjusters;
 
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -157,5 +159,66 @@ class AppointmentControllerTest {
                  "durationMinutes": 50000}
                 """.formatted(mariaId, clientId, nextDayAt(DayOfWeek.WEDNESDAY, 10), serviceId))
                 .andExpect(status().isBadRequest());
+    }
+
+    // --- GET και ακύρωση (F2, F3) ---
+
+    // Κλείνει ραντεβού ως Μαρία και επιστρέφει το id του.
+    private long createAppointment() throws Exception {
+        String body = postAppointment(json(clientId, nextDayAt(DayOfWeek.WEDNESDAY, 11)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(body, "$.id")).longValue();
+    }
+
+    private ResultActions cancel(long id, String withToken) throws Exception {
+        return mockMvc.perform(post("/api/appointments/{id}/cancel", id)
+                .header("Authorization", "Bearer " + withToken));
+    }
+
+    private String sofiaToken() {
+        return tokenService.createToken(technicianRepository.findByUsername("sofia").orElseThrow());
+    }
+
+    @Test
+    void findById_returns200_forOwnShop() throws Exception {
+        long id = createAppointment();
+
+        mockMvc.perform(get("/api/appointments/{id}", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value((int) id));
+    }
+
+    // E11: ραντεβού άλλου μαγαζιού → 404 (όχι 403, για να μη μαρτυράμε ότι υπάρχει).
+    @Test
+    void findById_returns404_forOtherShop() throws Exception {
+        long id = createAppointment();
+
+        mockMvc.perform(get("/api/appointments/{id}", id).header("Authorization", "Bearer " + sofiaToken()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void cancel_returns200_andMarksCancelled() throws Exception {
+        long id = createAppointment();
+
+        cancel(id, token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    void cancel_returns409_whenAlreadyCancelled() throws Exception {
+        long id = createAppointment();
+        cancel(id, token).andExpect(status().isOk());
+
+        cancel(id, token).andExpect(status().isConflict());
+    }
+
+    @Test
+    void cancel_returns404_forOtherShop() throws Exception {
+        long id = createAppointment();
+
+        cancel(id, sofiaToken()).andExpect(status().isNotFound());
     }
 }
