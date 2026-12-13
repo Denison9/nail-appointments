@@ -203,7 +203,7 @@ public class AppointmentService {
     @Transactional
     public Appointment cancel(Long id, Long shopId, Long technicianId) {
         Appointment appointment = findById(id, shopId);
-        Technician technician = technicianRepository.findById(technicianId)
+        Technician technician = technicianRepository.findByIdAndShopId(technicianId, shopId)
                 .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
         appointment.cancel(technician);
         // flush εδώ: αν υπάρχει σύγκρουση έκδοσης, να φανεί μέσα στη μέθοδο

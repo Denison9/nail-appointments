@@ -6,4 +6,6 @@ import java.util.Optional;
 
 public interface TechnicianRepository extends JpaRepository<Technician, Long> {
     Optional<Technician> findByUsername(String username);
+
+    Optional<Technician> findByIdAndShopId(Long id, Long shopId);
 }
