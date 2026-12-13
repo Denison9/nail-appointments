@@ -1,6 +1,7 @@
 package io.github.denison9.nailappointments.appointment;
 
 import io.github.denison9.nailappointments.client.Client;
+import io.github.denison9.nailappointments.exception.AppointmentAlreadyCancelledException;
 import io.github.denison9.nailappointments.salonservice.SalonService;
 import io.github.denison9.nailappointments.shop.Shop;
 import io.github.denison9.nailappointments.technician.Technician;
@@ -127,7 +128,7 @@ public class Appointment {
 
     public void cancel(Technician technician){
         if (this.status == AppointmentStatus.CANCELLED){
-            throw new IllegalStateException("Το ραντεβού έχει ήδη ακυρωθεί");
+            throw new AppointmentAlreadyCancelledException("Το ραντεβού έχει ήδη ακυρωθεί");
         }
         this.status = AppointmentStatus.CANCELLED;
         this.cancelledAt = LocalDateTime.now();

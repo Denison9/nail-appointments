@@ -46,4 +46,14 @@ public class AppointmentController {
         return AppointmentResponse.from(appointmentService.findById(id, shopId));
     }
 
+    @PostMapping("/{id}/cancel")
+    public AppointmentResponse cancel(@PathVariable Long id,
+                                      @AuthenticationPrincipal Jwt jwt){
+
+        Long shopId =jwt.getClaim("shopId");
+        Long technicianId = jwt.getClaim("technicianId");
+        appointmentService.cancel(id, shopId, technicianId);
+        return AppointmentResponse.from(appointmentService.findById(id,shopId));
+    }
+
 }

@@ -28,4 +28,9 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
     }
 
+    @ExceptionHandler(AppointmentAlreadyCancelledException.class)
+    public ProblemDetail handleAppointmentAlreadyCancelled(AppointmentAlreadyCancelledException ex){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
 }

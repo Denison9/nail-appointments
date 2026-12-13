@@ -2,10 +2,7 @@ package io.github.denison9.nailappointments.appointment;
 
 import io.github.denison9.nailappointments.client.Client;
 import io.github.denison9.nailappointments.client.ClientRepository;
-import io.github.denison9.nailappointments.exception.AppointmentOverlapException;
-import io.github.denison9.nailappointments.exception.BusinessRuleException;
-import io.github.denison9.nailappointments.exception.NotFoundException;
-import io.github.denison9.nailappointments.exception.WarningNotConfirmedException;
+import io.github.denison9.nailappointments.exception.*;
 import io.github.denison9.nailappointments.salonservice.SalonService;
 import io.github.denison9.nailappointments.salonservice.SalonServiceRepository;
 import io.github.denison9.nailappointments.technician.Technician;
@@ -173,6 +170,15 @@ public class AppointmentService {
     public Appointment findById(Long id, Long shopId) {
         return appointmentRepository.findByIdAndShopId(id, shopId)
                 .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
+    }
+
+    @Transactional
+    public Appointment cancel(Long id, Long shopId, Long technicianId) {
+        Appointment appointment = findById(id, shopId);
+        Technician technician = technicianRepository.findById(technicianId)
+                .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
+        appointment.cancel(technician);
+        return appointment;
     }
 
 }
