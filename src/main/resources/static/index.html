@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ραντεβού</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/app.css">
+    <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+<main class="container">
+    <h1 class="app-title">Ραντεβού</h1>
+
+    <!-- Έλεγχος υπάρχουσας σύνδεσης -->
+    <section id="view-loading" class="card" aria-live="polite">
+        <p class="muted">Φόρτωση…</p>
+    </section>
+
+    <!-- Φόρμα σύνδεσης -->
+    <section id="view-login" class="card" hidden>
+        <h2>Σύνδεση</h2>
+        <form id="login-form" novalidate>
+            <div class="field">
+                <label for="username">Όνομα χρήστη</label>
+                <input id="username" name="username" type="text"
+                       autocomplete="username" autocapitalize="none"
+                       autocorrect="off" spellcheck="false" required>
+            </div>
+            <div class="field">
+                <label for="password">Κωδικός</label>
+                <input id="password" name="password" type="password"
+                       autocomplete="current-password" required>
+            </div>
+            <p id="login-error" class="error" role="alert" hidden></p>
+            <button id="login-button" type="submit" class="btn btn-primary">Σύνδεση</button>
+        </form>
+    </section>
+
+    <!-- Συνδεδεμένη χρήστρια -->
+    <section id="view-session" class="card" hidden>
+        <p class="session-line">Συνδεδεμένη ως <strong id="session-username"></strong></p>
+        <button id="logout-button" type="button" class="btn btn-secondary">Αποσύνδεση</button>
+    </section>
+</main>
+</body>
+</html>
