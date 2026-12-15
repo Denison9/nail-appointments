@@ -44,6 +44,8 @@
             <button id="logout-button" type="button" class="btn btn-secondary btn-small">Αποσύνδεση</button>
         </header>
 
+        <!-- Προβολή: Λίστα μέρας -->
+        <div id="panel-day">
         <div class="card day-controls">
             <div class="date-nav">
                 <button id="day-prev" type="button" class="btn btn-secondary btn-icon"
@@ -71,6 +73,8 @@
             </div>
         </div>
 
+        <button id="new-appt-button" type="button" class="btn btn-primary new-appt">+ Νέο ραντεβού</button>
+
         <p id="day-message" class="error" role="alert" hidden></p>
 
         <div id="day-loading" class="card state" hidden>
@@ -84,6 +88,137 @@
             <p class="muted">Κανένα ραντεβού</p>
         </div>
         <ul id="day-list" class="appt-list" aria-label="Ραντεβού της ημέρας"></ul>
+        </div>
+
+        <!-- Προβολή: Νέο ραντεβού -->
+        <div id="panel-form" hidden>
+            <h2 class="form-title">Νέο ραντεβού</h2>
+            <form id="appt-form" novalidate>
+
+                <!-- Πελάτισσα -->
+                <section class="card form-section" aria-labelledby="sec-client">
+                    <h3 id="sec-client">Πελάτισσα</h3>
+
+                    <div id="client-selected" class="client-selected" hidden>
+                        <div class="client-info">
+                            <span id="client-selected-name" class="client-name"></span>
+                            <span id="client-selected-phone" class="client-phone"></span>
+                        </div>
+                        <button id="client-change" type="button" class="btn btn-secondary btn-small">Αλλαγή</button>
+                    </div>
+
+                    <div id="client-picker">
+                        <div id="client-search-block">
+                            <div class="field">
+                                <label for="client-search">Αναζήτηση (όνομα ή τηλέφωνο)</label>
+                                <input id="client-search" type="text" autocomplete="off" autocorrect="off"
+                                       autocapitalize="words" spellcheck="false" enterkeyhint="search"
+                                       aria-describedby="client-error" aria-controls="client-results">
+                            </div>
+                            <p id="client-search-status" class="muted search-status" role="status" hidden></p>
+                            <p id="client-search-error" class="error" role="alert" hidden></p>
+                            <ul id="client-results" class="client-results" aria-label="Αποτελέσματα αναζήτησης" hidden></ul>
+                            <button id="client-new" type="button" class="btn btn-secondary">Νέα πελάτισσα</button>
+                        </div>
+
+                        <div id="client-new-form" class="subform" hidden>
+                            <h4>Νέα πελάτισσα</h4>
+                            <div class="field">
+                                <label for="new-client-name">Όνομα</label>
+                                <input id="new-client-name" type="text" autocomplete="off"
+                                       autocapitalize="words" spellcheck="false"
+                                       aria-describedby="new-client-name-error">
+                                <p id="new-client-name-error" class="field-error" hidden></p>
+                            </div>
+                            <div class="field">
+                                <label for="new-client-phone">Τηλέφωνο</label>
+                                <input id="new-client-phone" type="tel" inputmode="tel" autocomplete="off"
+                                       aria-describedby="new-client-phone-error">
+                                <p id="new-client-phone-error" class="field-error" hidden></p>
+                            </div>
+                            <p id="new-client-error" class="error" role="alert" hidden></p>
+                            <div class="button-row">
+                                <button id="new-client-cancel" type="button" class="btn btn-secondary">Άκυρο</button>
+                                <button id="new-client-save" type="button" class="btn btn-primary">Προσθήκη πελάτισσας</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="client-error" class="field-error" hidden></p>
+                </section>
+
+                <!-- Υπηρεσίες & Διάρκεια -->
+                <section class="card form-section" aria-labelledby="sec-services">
+                    <h3 id="sec-services">Υπηρεσίες &amp; Διάρκεια</h3>
+
+                    <p id="options-loading" class="muted" hidden>Φόρτωση…</p>
+                    <div id="options-error" class="state" hidden>
+                        <p id="options-error-text" class="error" role="alert"></p>
+                        <button id="options-retry" type="button" class="btn btn-primary">Δοκίμασε ξανά</button>
+                    </div>
+                    <p id="services-empty" class="muted" hidden>Δεν υπάρχουν υπηρεσίες</p>
+                    <ul id="services-list" class="check-list" aria-labelledby="sec-services"
+                        aria-describedby="services-error" hidden></ul>
+                    <p id="services-error" class="field-error" hidden></p>
+
+                    <div class="field field-last">
+                        <label for="appt-duration">Διάρκεια (λεπτά)</label>
+                        <div class="inline-row">
+                            <input id="appt-duration" type="text" inputmode="numeric" pattern="[0-9]*"
+                                   autocomplete="off" aria-describedby="duration-error">
+                            <button id="duration-reset" type="button" class="btn btn-secondary btn-small" hidden></button>
+                        </div>
+                        <p id="duration-error" class="field-error" hidden></p>
+                    </div>
+                </section>
+
+                <!-- Ημέρα & Ώρα -->
+                <section class="card form-section" aria-labelledby="sec-when">
+                    <h3 id="sec-when">Ημέρα &amp; Ώρα</h3>
+
+                    <div class="field">
+                        <label for="appt-date">Ημερομηνία</label>
+                        <!-- Ίδια τεχνική με τη λίστα μέρας: αόρατο native input πάνω από κείμενο ΗΗ/ΜΜ/ΕΕΕΕ. -->
+                        <div class="date-field">
+                            <span id="appt-date-text" class="date-text" aria-hidden="true"></span>
+                            <svg class="date-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+                                <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                            <input id="appt-date" type="date" class="date-input-native" aria-describedby="date-error">
+                        </div>
+                        <p id="date-error" class="field-error" hidden></p>
+                    </div>
+
+                    <div class="field field-last">
+                        <!-- Δύο select (24ωρη μορφή, ανεξάρτητα από τη γλώσσα του browser). Οι επιλογές μπαίνουν από το JS. -->
+                        <label for="appt-hour">Ώρα</label>
+                        <div class="inline-row time-row">
+                            <select id="appt-hour" aria-label="Ώρα" aria-describedby="time-error"></select>
+                            <span class="time-sep" aria-hidden="true">:</span>
+                            <select id="appt-minute" aria-label="Λεπτά" aria-describedby="time-error"></select>
+                            <button id="time-now" type="button" class="btn btn-secondary btn-small">Τώρα</button>
+                        </div>
+                        <p id="time-error" class="field-error" hidden></p>
+                    </div>
+                </section>
+
+                <!-- Τεχνήτρια -->
+                <section id="tech-section" class="card form-section" aria-labelledby="sec-tech" hidden>
+                    <h3 id="sec-tech">Τεχνήτρια</h3>
+                    <div class="field field-last">
+                        <label for="appt-tech">Τεχνήτρια</label>
+                        <select id="appt-tech" aria-describedby="tech-error"></select>
+                        <p id="tech-error" class="field-error" hidden></p>
+                    </div>
+                </section>
+
+                <p id="form-error" class="error" role="alert" hidden></p>
+                <div class="form-actions">
+                    <button id="appt-save" type="submit" class="btn btn-primary">Αποθήκευση</button>
+                    <button id="appt-cancel" type="button" class="btn btn-secondary">Άκυρο</button>
+                </div>
+            </form>
+        </div>
     </section>
 
     <!-- Επιβεβαίωση ακύρωσης -->
@@ -94,6 +229,28 @@
         <div class="dialog-actions">
             <button id="cancel-no" type="button" class="btn btn-secondary">Όχι</button>
             <button id="cancel-yes" type="button" class="btn btn-danger">Ναι, ακύρωση</button>
+        </div>
+    </dialog>
+
+    <!-- Νέα πελάτισσα με τηλέφωνο που υπάρχει ήδη -->
+    <dialog id="dup-dialog" class="dialog" aria-labelledby="dup-title">
+        <h2 id="dup-title">Μήπως είναι αυτή;</h2>
+        <p class="dialog-text">Υπάρχει ήδη πελάτισσα με αυτό το τηλέφωνο.</p>
+        <ul id="dup-list" class="dup-list"></ul>
+        <p id="dup-error" class="error" role="alert" hidden></p>
+        <div class="dialog-actions">
+            <button id="dup-back" type="button" class="btn btn-secondary">Πίσω</button>
+            <button id="dup-new" type="button" class="btn btn-primary">Όχι, νέα πελάτισσα</button>
+        </div>
+    </dialog>
+
+    <!-- Προειδοποίηση του server (422) -->
+    <dialog id="warn-dialog" class="dialog" aria-labelledby="warn-title" aria-describedby="warn-detail">
+        <h2 id="warn-title">Είσαι σίγουρη;</h2>
+        <p id="warn-detail" class="dialog-text"></p>
+        <div class="dialog-actions">
+            <button id="warn-no" type="button" class="btn btn-secondary">Όχι, αλλαγή</button>
+            <button id="warn-yes" type="button" class="btn btn-primary">Ναι, καταχώρηση</button>
         </div>
     </dialog>
 

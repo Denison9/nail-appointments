@@ -2,13 +2,13 @@
 // Όλα τα δεδομένα μπαίνουν στο DOM μόνο με textContent / createElement.
 
 import { apiFetch, ApiError, NetworkError, UnauthorizedError } from "./api.js";
+import { MSG_NETWORK, todayLocal, toYmd, toDmy, fromYmd, errorMessage, enableDatePicker } from "./util.js";
 
 const WEEKDAYS = ["Κυριακή", "Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο"];
 // Γενική πτώση, όπως λέγεται μαζί με ημερομηνία («17 Μαρτίου»).
 const MONTHS = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου",
     "Ιουλίου", "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"];
 
-const MSG_NETWORK = "Δεν υπάρχει σύνδεση με τον server. Έλεγξε το δίκτυο και δοκίμασε ξανά.";
 const MSG_LOAD_FAILED = "Δεν ήταν δυνατή η φόρτωση των ραντεβού.";
 const MSG_CANCEL_FAILED = "Η ακύρωση δεν έγινε. Δοκίμασε ξανά.";
 const MSG_CANCELLED = "Ακυρώθηκε";
@@ -46,32 +46,7 @@ const state = {
     toastTimer: 0,
 };
 
-// ---- Ημερομηνίες (πάντα τοπική ώρα, ποτέ toISOString) ----
-
-function todayLocal() {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-}
-
-function pad2(n) {
-    return String(n).padStart(2, "0");
-}
-
-function toYmd(d) {
-    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-}
-
-/** Εμφάνιση: πρώτα η μέρα, μετά ο μήνας (15/12/2026). */
-function toDmy(d) {
-    return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
-}
-
-function fromYmd(s) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
-    if (!m) return null;
-    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
-    return Number.isNaN(d.getTime()) ? null : d;
-}
+// ---- Ημερομηνίες (πάντα τοπική ώρα, ποτέ toISOString· οι βασικές στο util.js) ----
 
 function addDays(d, n) {
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
@@ -102,15 +77,6 @@ function str(v) {
 }
 
 // ---- Μηνύματα ----
-
-function errorMessage(err, fallback) {
-    if (err instanceof NetworkError) return MSG_NETWORK;
-    if (err instanceof ApiError && err.problem && typeof err.problem.detail === "string"
-        && err.problem.detail !== "") {
-        return err.problem.detail;
-    }
-    return fallback;
-}
 
 function showToast(text) {
     clearTimeout(state.toastTimer);
@@ -342,6 +308,21 @@ export function startDayView() {
     loadAppointments();
 }
 
+/** Η τρέχουσα μέρα ("YYYY-MM-DD") και το φίλτρο τεχνήτριας ("" = Όλες), για τη φόρμα νέου ραντεβού. */
+export function getDayContext() {
+    return { date: toYmd(state.day), technicianId: state.technicianId };
+}
+
+/** Επιστροφή στη λίστα σε συγκεκριμένη μέρα ("YYYY-MM-DD"), με ξαναφόρτωμα και προαιρετικό toast. */
+export function showDayAt(ymd, toastText = "") {
+    const d = fromYmd(ymd);
+    if (d) state.day = d;
+    showMessage("");
+    renderDate();
+    loadAppointments();
+    if (toastText !== "") showToast(toastText);
+}
+
 /** Καλείται στην αποσύνδεση / λήξη token: κλείνει ό,τι είναι ανοιχτό. */
 export function stopDayView() {
     state.requestSeq++;
@@ -355,16 +336,7 @@ export function initDayView() {
     el.prev.addEventListener("click", () => setDay(addDays(state.day, -1)));
     el.next.addEventListener("click", () => setDay(addDays(state.day, 1)));
 
-    // Στο λάπτοπ το κλικ στο input δεν ανοίγει πάντα μόνο του το ημερολόγιο.
-    el.date.addEventListener("click", () => {
-        if (typeof el.date.showPicker === "function") {
-            try {
-                el.date.showPicker();
-            } catch {
-                // π.χ. ήδη ανοιχτό· αγνοείται
-            }
-        }
-    });
+    enableDatePicker(el.date);
 
     el.date.addEventListener("change", () => {
         const d = fromYmd(el.date.value);

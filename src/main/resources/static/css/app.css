@@ -409,8 +409,274 @@ body {
     transform: translateX(-50%);
 }
 
+/* ---- Νέο ραντεβού ---- */
+
+.new-appt {
+    margin-bottom: 12px;
+}
+
+.form-title {
+    margin: 4px 0 12px;
+    font-size: 1.3rem;
+}
+
+.form-section {
+    margin-bottom: 12px;
+}
+
+.form-section h3 {
+    margin: 0 0 14px;
+    font-size: 1.1rem;
+}
+
+.field-last {
+    margin-bottom: 0;
+}
+
+.field select {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 16px; /* όχι zoom στο iOS */
+    color: inherit;
+    background: #fff;
+    border: 1px solid #b0b7c0;
+    border-radius: 8px;
+}
+
+.field select:focus {
+    outline: 3px solid #9ec5fe;
+    outline-offset: 1px;
+    border-color: #0b5ed7;
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+    border-color: #b02a37;
+}
+
+/* Μέσα σε .field, το αόρατο native date input δεν παίρνει το στυλ των κανονικών πεδίων. */
+.field .date-field {
+    min-height: 48px;
+}
+
+.field .date-input-native {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+}
+
+.field-error {
+    margin: 6px 0 0;
+    color: #b02a37;
+    font-weight: 600;
+}
+
+/* Πεδίο με κουμπί δίπλα (διάρκεια + επαναφορά, ώρα + τώρα) */
+.inline-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.inline-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Ώρα: δύο select (ώρα : λεπτά) + «Τώρα» */
+.time-row select {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.time-sep {
+    align-self: center;
+    font-weight: 700;
+}
+
+.inline-row .btn-small {
+    min-height: 48px;
+}
+
+/* Πελάτισσα */
+.client-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-align: left;
+}
+
+.client-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.client-phone {
+    color: #59636e;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.client-selected {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    background: #e7f0ff;
+    border: 1px solid #b6d0fb;
+    border-radius: 8px;
+}
+
+.search-status {
+    margin: -4px 0 12px;
+    text-align: left;
+}
+
+.client-results {
+    display: grid;
+    gap: 6px;
+    margin: -4px 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.client-option {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 12px;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: #fff;
+    border: 1px solid #b0b7c0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.client-option:hover {
+    background: #f0f1f3;
+}
+
+.client-option:focus-visible {
+    outline: 3px solid #9ec5fe;
+    outline-offset: 1px;
+}
+
+.subform {
+    padding: 14px 12px;
+    background: #f7f8fa;
+    border: 1px solid #d8dbe0;
+    border-radius: 8px;
+}
+
+.subform h4 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+}
+
+.button-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+/* Υπηρεσίες */
+.check-list {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid #d8dbe0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.check:has(input:checked) {
+    background: #e7f0ff;
+    border-color: #b6d0fb;
+}
+
+.check input {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+}
+
+.check-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.check-mins {
+    flex-shrink: 0;
+    color: #59636e;
+    font-variant-numeric: tabular-nums;
+}
+
+#services-empty,
+#options-loading {
+    margin-bottom: 16px;
+}
+
+#options-error {
+    margin-bottom: 16px;
+}
+
+/* Κουμπιά φόρμας */
+.form-actions {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+/* Dialogs φόρμας */
+.dialog-text {
+    margin: 0 0 16px;
+    overflow-wrap: anywhere;
+}
+
+.dup-list {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.dup-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #d8dbe0;
+    border-radius: 8px;
+}
+
 /* Λάπτοπ: λίγο περισσότερος αέρας */
 @media (min-width: 768px) {
+    .form-actions {
+        grid-template-columns: 1fr 1fr;
+    }
+
     .container {
         padding-top: 64px;
     }

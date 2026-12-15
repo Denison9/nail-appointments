@@ -8,11 +8,13 @@ import {
     ApiError,
     UnauthorizedError,
 } from "./api.js";
-import { initDayView, startDayView, stopDayView } from "./day.js";
+import { initDayView, startDayView, stopDayView, getDayContext, showDayAt } from "./day.js";
+import { initAppointmentForm, openAppointmentForm, stopAppointmentForm } from "./appointment-form.js";
 
 const MSG_BAD_CREDENTIALS = "Λάθος όνομα χρήστη ή κωδικός";
 const MSG_EMPTY_FIELDS = "Συμπλήρωσε όνομα χρήστη και κωδικό";
 const MSG_GENERIC = "Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.";
+const MSG_APPT_SAVED = "Καταχωρήθηκε";
 
 const el = {
     viewLoading: document.getElementById("view-loading"),
@@ -25,7 +27,12 @@ const el = {
     loginError: document.getElementById("login-error"),
     sessionUsername: document.getElementById("session-username"),
     logoutButton: document.getElementById("logout-button"),
+    panelDay: document.getElementById("panel-day"),
+    panelForm: document.getElementById("panel-form"),
+    newApptButton: document.getElementById("new-appt-button"),
 };
+
+let currentMe = null; // απάντηση του /api/auth/me για τη συνδεδεμένη
 
 // ---- Προβολές ----
 
@@ -35,7 +42,27 @@ function show(view) {
     }
 }
 
+function showDayPanel() {
+    el.panelForm.hidden = true;
+    el.panelDay.hidden = false;
+}
+
+function openNewAppointment() {
+    const ctx = getDayContext();
+    el.panelDay.hidden = true;
+    el.panelForm.hidden = false;
+    window.scrollTo(0, 0);
+    openAppointmentForm({
+        date: ctx.date,
+        technicianId: ctx.technicianId,
+        myTechnicianId: currentMe && currentMe.technicianId != null ? currentMe.technicianId : null,
+    });
+}
+
 function showLogin() {
+    stopAppointmentForm();
+    showDayPanel();
+    currentMe = null;
     stopDayView();
     el.password.value = "";
     setLoginBusy(false);
@@ -46,6 +73,8 @@ function showLogin() {
 function showSession(me) {
     // Μόνο textContent για δεδομένα από τον server.
     el.sessionUsername.textContent = me && typeof me.username === "string" ? me.username : "";
+    currentMe = me;
+    showDayPanel();
     show(el.viewSession);
     startDayView();
 }
@@ -128,6 +157,15 @@ function init() {
     el.form.addEventListener("submit", handleLoginSubmit);
     el.logoutButton.addEventListener("click", handleLogout);
     initDayView();
+    initAppointmentForm({
+        onSaved: (ymd) => {
+            showDayPanel();
+            window.scrollTo(0, 0);
+            showDayAt(ymd, MSG_APPT_SAVED);
+        },
+        onCancel: () => showDayPanel(),
+    });
+    el.newApptButton.addEventListener("click", openNewAppointment);
 
     if (getToken()) {
         show(el.viewLoading);
