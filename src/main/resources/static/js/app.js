@@ -8,6 +8,7 @@ import {
     ApiError,
     UnauthorizedError,
 } from "./api.js";
+import { initDayView, startDayView, stopDayView } from "./day.js";
 
 const MSG_BAD_CREDENTIALS = "Λάθος όνομα χρήστη ή κωδικός";
 const MSG_EMPTY_FIELDS = "Συμπλήρωσε όνομα χρήστη και κωδικό";
@@ -35,6 +36,7 @@ function show(view) {
 }
 
 function showLogin() {
+    stopDayView();
     el.password.value = "";
     setLoginBusy(false);
     show(el.viewLogin);
@@ -45,6 +47,7 @@ function showSession(me) {
     // Μόνο textContent για δεδομένα από τον server.
     el.sessionUsername.textContent = me && typeof me.username === "string" ? me.username : "";
     show(el.viewSession);
+    startDayView();
 }
 
 function showLoginError(message) {
@@ -124,6 +127,7 @@ function init() {
 
     el.form.addEventListener("submit", handleLoginSubmit);
     el.logoutButton.addEventListener("click", handleLogout);
+    initDayView();
 
     if (getToken()) {
         show(el.viewLoading);

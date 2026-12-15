@@ -37,11 +37,67 @@
         </form>
     </section>
 
-    <!-- Συνδεδεμένη χρήστρια -->
-    <section id="view-session" class="card" hidden>
-        <p class="session-line">Συνδεδεμένη ως <strong id="session-username"></strong></p>
-        <button id="logout-button" type="button" class="btn btn-secondary">Αποσύνδεση</button>
+    <!-- Συνδεδεμένη χρήστρια: Λίστα μέρας -->
+    <section id="view-session" hidden>
+        <header class="session-bar">
+            <p class="session-line">Συνδεδεμένη ως <strong id="session-username"></strong></p>
+            <button id="logout-button" type="button" class="btn btn-secondary btn-small">Αποσύνδεση</button>
+        </header>
+
+        <div class="card day-controls">
+            <div class="date-nav">
+                <button id="day-prev" type="button" class="btn btn-secondary btn-icon"
+                        aria-label="Προηγούμενη μέρα">◀</button>
+                <div class="date-center">
+                    <p id="day-label" class="day-label" aria-live="polite"></p>
+                    <!-- Το native input (αόρατο, από πάνω) ανοίγει το ημερολόγιο·
+                         το κείμενο από κάτω δείχνει πάντα ΗΗ/ΜΜ/ΕΕΕΕ, ό,τι γλώσσα κι αν έχει ο browser. -->
+                    <div class="date-field">
+                        <span id="day-date-text" class="date-text" aria-hidden="true"></span>
+                        <svg class="date-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        <label class="visually-hidden" for="day-date">Ημερομηνία</label>
+                        <input id="day-date" type="date" class="date-input-native">
+                    </div>
+                </div>
+                <button id="day-next" type="button" class="btn btn-secondary btn-icon"
+                        aria-label="Επόμενη μέρα">▶</button>
+            </div>
+            <div id="tech-filter-wrap" class="field tech-filter" hidden>
+                <label for="tech-filter">Τεχνήτρια</label>
+                <select id="tech-filter"></select>
+            </div>
+        </div>
+
+        <p id="day-message" class="error" role="alert" hidden></p>
+
+        <div id="day-loading" class="card state" hidden>
+            <p class="muted">Φόρτωση…</p>
+        </div>
+        <div id="day-error" class="card state" hidden>
+            <p id="day-error-text" class="error"></p>
+            <button id="day-retry" type="button" class="btn btn-primary">Δοκίμασε ξανά</button>
+        </div>
+        <div id="day-empty" class="card state" hidden>
+            <p class="muted">Κανένα ραντεβού</p>
+        </div>
+        <ul id="day-list" class="appt-list" aria-label="Ραντεβού της ημέρας"></ul>
     </section>
+
+    <!-- Επιβεβαίωση ακύρωσης -->
+    <dialog id="cancel-dialog" class="dialog" aria-labelledby="cancel-title">
+        <h2 id="cancel-title">Ακύρωση ραντεβού;</h2>
+        <p id="cancel-summary" class="cancel-summary"></p>
+        <p id="cancel-error" class="error" role="alert" hidden></p>
+        <div class="dialog-actions">
+            <button id="cancel-no" type="button" class="btn btn-secondary">Όχι</button>
+            <button id="cancel-yes" type="button" class="btn btn-danger">Ναι, ακύρωση</button>
+        </div>
+    </dialog>
+
+    <p id="toast" class="toast" role="status" hidden></p>
 </main>
 </body>
 </html>
