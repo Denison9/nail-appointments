@@ -1,0 +1,5 @@
+# Reverse proxy: δέχεται HTTPS απ' έξω, μιλάει HTTP με την app στο δίκτυο του compose.
+# Το πιστοποιητικό και το HTTP -> HTTPS τα κάνει μόνο του, επειδή η διεύθυνση είναι όνομα.
+{$SITE_ADDRESS} {
+	reverse_proxy app:8080
+}
