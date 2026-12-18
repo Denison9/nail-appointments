@@ -1,0 +1,11 @@
+.env
+.git
+.gitignore
+target
+.idea
+mvnw.cmd
+docker
+docker-compose.yaml
+docs
+HELP.md
+Claude outputs
