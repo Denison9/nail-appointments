@@ -1,0 +1,9 @@
+[Unit]
+Description=Καθημερινό backup της βάσης nails
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Europe/Athens
+Persistent=true
+
+[Install]
+WantedBy=timers.target
