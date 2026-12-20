@@ -12,18 +12,19 @@ It is built for two real users: my mother's salon (2 technicians, phone only) an
 
 ## Status
 
-Work in progress. Design: [`docs/design.md`](docs/design.md) (in Greek).
+Work in progress. The v1 pilot is deployed on Azure, set up for the first salon. Design: [`docs/design.md`](docs/design.md) (in Greek).
 
 | Done | Next |
 |---|---|
-| Login (JWT) | Deploy a pilot for real use |
-| Create, list and cancel appointments | Available time slots for a service |
-| Search and create clients | Reschedule an appointment |
-| Mobile-first web frontend | Swagger / OpenAPI docs |
+| Login (JWT) | Available time slots for a service (in progress) |
+| Create, list and cancel appointments | Reschedule an appointment |
+| Search and create clients | Swagger / OpenAPI docs |
+| Mobile-first web frontend | |
+| Pilot deployment with HTTPS and daily backups | |
 
 ## Tech stack
 
-Java 25 · Spring Boot 4.2 · Spring Data JPA (Hibernate) · PostgreSQL 18 · Flyway · Spring Security with JWT (OAuth2 Resource Server) · Docker Compose · JUnit 5 + Mockito
+Java 25 · Spring Boot 4.2 · Spring Data JPA (Hibernate) · PostgreSQL 18 · Flyway · Spring Security with JWT (OAuth2 Resource Server) · Docker Compose · Caddy · Azure · JUnit 5 + Mockito
 
 ## Key design decisions
 
@@ -74,6 +75,15 @@ On Windows use `.\mvnw` instead of `./mvnw`.
 
 Open http://localhost:8080. The demo accounts are in `src/main/resources/db/seed-dev/V3__seed.sql` (password `test1234`). They exist only with the `dev` profile.
 
+## Deployment
+
+The pilot runs on an Azure VM with Docker Compose ([`docker-compose.prod.yaml`](docker-compose.prod.yaml)). The database is a separate Azure PostgreSQL server.
+
+- **HTTPS:** Caddy is the only container with open ports. It gets the TLS certificate automatically and forwards requests to the app.
+- **Image:** the [`Dockerfile`](Dockerfile) builds in two stages. The final image has only the JRE and the app, and runs as a non-root user.
+- **Secrets:** they are read from a `.env` file that is never committed ([`.env.example`](.env.example) lists the variables). Compose refuses to start if one is missing.
+- **Backups:** a systemd timer runs [`nails-backup`](docker/backup/nails-backup) every day. It dumps the database, checks that the dump is readable and uploads it to Azure Blob Storage. Restoring a production backup into a local database has been tested.
+
 ## Tests
 
 ```bash
@@ -84,4 +94,4 @@ The tests need the Docker PostgreSQL running. They use a separate `nails_test` d
 
 ## About the code
 
-The backend, the design and the decisions are mine. I used Claude as a mentor and code reviewer; some fixes from one review round are committed under its name. The web frontend (`src/main/resources/static`) was written with AI help.
+The backend, the design and the decisions are mine. I used Claude as a mentor and code reviewer; some fixes from one review round are committed under its name. The web frontend (`src/main/resources/static`) and the deployment files (Dockerfile, production Compose, Caddy, backup script) were written with AI help.
