@@ -171,6 +171,16 @@
                     </div>
                 </section>
 
+                <!-- Τεχνήτρια -->
+                <section id="tech-section" class="card form-section" aria-labelledby="sec-tech" hidden>
+                    <h3 id="sec-tech">Τεχνήτρια</h3>
+                    <div class="field field-last">
+                        <label for="appt-tech">Τεχνήτρια</label>
+                        <select id="appt-tech" aria-describedby="tech-error"></select>
+                        <p id="tech-error" class="field-error" hidden></p>
+                    </div>
+                </section>
+
                 <!-- Ημέρα & Ώρα -->
                 <section class="card form-section" aria-labelledby="sec-when">
                     <h3 id="sec-when">Ημέρα &amp; Ώρα</h3>
@@ -189,6 +199,12 @@
                         <p id="date-error" class="field-error" hidden></p>
                     </div>
 
+                    <div id="windows-block" class="field" hidden>
+                        <p id="windows-title" class="windows-title">Διαθέσιμες ώρες</p>
+                        <p id="windows-status" class="muted windows-status" role="status" hidden></p>
+                        <ul id="windows-list" class="windows-list" aria-labelledby="windows-title" hidden></ul>
+                    </div>
+
                     <div class="field field-last">
                         <!-- Δύο select (24ωρη μορφή, ανεξάρτητα από τη γλώσσα του browser). Οι επιλογές μπαίνουν από το JS. -->
                         <label for="appt-hour">Ώρα</label>
@@ -199,16 +215,6 @@
                             <button id="time-now" type="button" class="btn btn-secondary btn-small">Τώρα</button>
                         </div>
                         <p id="time-error" class="field-error" hidden></p>
-                    </div>
-                </section>
-
-                <!-- Τεχνήτρια -->
-                <section id="tech-section" class="card form-section" aria-labelledby="sec-tech" hidden>
-                    <h3 id="sec-tech">Τεχνήτρια</h3>
-                    <div class="field field-last">
-                        <label for="appt-tech">Τεχνήτρια</label>
-                        <select id="appt-tech" aria-describedby="tech-error"></select>
-                        <p id="tech-error" class="field-error" hidden></p>
                     </div>
                 </section>
 

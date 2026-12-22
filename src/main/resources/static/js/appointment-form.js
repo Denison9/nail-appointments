@@ -1,4 +1,4 @@
-// Οθόνη «Νέο ραντεβού»: Πελάτισσα · Υπηρεσίες & Διάρκεια · Ημέρα & Ώρα · Τεχνήτρια.
+// Οθόνη «Νέο ραντεβού»: Πελάτισσα · Υπηρεσίες & Διάρκεια · Τεχνήτρια · Ημέρα & Ώρα.
 // Όλα τα δεδομένα μπαίνουν στο DOM μόνο με textContent / createElement.
 // Ημερομηνίες/ώρες: τοπικές, χτίζονται ως string από τα πεδία (ποτέ Date → ISO).
 
@@ -7,6 +7,7 @@ import { pad2, toYmd, toDmy, fromYmd, todayLocal, errorMessage, enableDatePicker
 
 const SEARCH_MIN_CHARS = 2;
 const SEARCH_DEBOUNCE_MS = 300;
+const WINDOWS_DEBOUNCE_MS = 300;
 const NAME_MAX = 100;
 const PHONE_MAX = 30;
 const DURATION_MIN = 1;
@@ -19,6 +20,9 @@ const MSG_SEARCH_FAILED = "Η αναζήτηση δεν έγινε. Δοκίμα
 const MSG_CLIENT_SAVE_FAILED = "Η πελάτισσα δεν αποθηκεύτηκε. Δοκίμασε ξανά.";
 const MSG_SAVE_FAILED = "Το ραντεβού δεν αποθηκεύτηκε. Δοκίμασε ξανά.";
 const MSG_WARNING_FALLBACK = "Το ραντεβού θέλει επιβεβαίωση πριν καταχωρηθεί.";
+const MSG_WINDOWS_LOADING = "Φόρτωση ωρών…";
+const MSG_WINDOWS_EMPTY = "Δεν υπάρχει ελεύθερη ώρα για αυτή τη διάρκεια";
+const MSG_WINDOWS_FAILED = "Οι ώρες δεν φορτώθηκαν. Βάλε την ώρα με το χέρι.";
 const DATE_PLACEHOLDER = "ΗΗ/ΜΜ/ΕΕΕΕ";
 
 const ERR = {
@@ -74,6 +78,9 @@ const el = {
     date: $("appt-date"),
     dateText: $("appt-date-text"),
     dateError: $("date-error"),
+    windowsBlock: $("windows-block"),
+    windowsStatus: $("windows-status"),
+    windowsList: $("windows-list"),
     hour: $("appt-hour"),
     minute: $("appt-minute"),
     timeNow: $("time-now"),
@@ -122,6 +129,8 @@ const state = {
     searchTimer: 0,
     durationTouched: false,
     date: "",               // "YYYY-MM-DD"
+    windowsSeq: 0,
+    windowsTimer: 0,
     clientBusy: false,
     pendingClient: null,    // { fullName, phone } περιμένει απόφαση στο «Μήπως είναι αυτή;»
     dupBusy: false,
@@ -230,6 +239,7 @@ async function loadOptions() {
         renderServices();
         renderTechnicians();
         updateSaveEnabled();
+        refreshWindows();
     } catch (err) {
         if (session !== state.session || err instanceof UnauthorizedError) return;
         setOptionsState("error", errorMessage(err, MSG_LOAD_FAILED));
@@ -301,6 +311,13 @@ function onServicesChanged() {
         setFieldError("duration", "");
     }
     renderDurationReset();
+    refreshWindows();
+}
+
+function durationValue() {
+    const text = el.duration.value.trim();
+    const n = /^\d+$/.test(text) ? Number(text) : NaN;
+    return n >= DURATION_MIN && n <= DURATION_MAX ? n : null;
 }
 
 function resetDuration() {
@@ -309,6 +326,7 @@ function resetDuration() {
     state.durationTouched = false;
     setFieldError("duration", "");
     renderDurationReset();
+    refreshWindows();
     el.duration.focus();
 }
 
@@ -387,6 +405,7 @@ function setNow() {
     el.hour.value = pad2(t.getHours());
     el.minute.value = pad2(t.getMinutes());
     clearFieldErrors(["date", "time"]);
+    refreshWindows();
 }
 
 /** "HH:mm" μόνο αν έχουν επιλεγεί ΚΑΙ ώρα ΚΑΙ λεπτά, αλλιώς "". */
@@ -395,6 +414,79 @@ function timeValue() {
     const m = el.minute.value;
     if (!/^([01]\d|2[0-3])$/.test(h) || !/^[0-5]\d$/.test(m)) return "";
     return `${h}:${m}`;
+}
+
+function setMinute(value) {
+    for (const opt of el.minute.querySelectorAll("option[data-extra]")) opt.remove();
+    const options = [...el.minute.options];
+    if (!options.some((opt) => opt.value === value)) {
+        const extra = document.createElement("option");
+        extra.value = value;
+        extra.textContent = value;
+        extra.dataset.extra = "true";
+        el.minute.insertBefore(extra, options.find((opt) => opt.value > value) || null);
+    }
+    el.minute.value = value;
+}
+
+function renderWindows(mode, windows = []) {
+    const text = mode === "loading" ? MSG_WINDOWS_LOADING
+        : mode === "error" ? MSG_WINDOWS_FAILED
+        : mode === "results" && windows.length === 0 ? MSG_WINDOWS_EMPTY : "";
+    el.windowsBlock.hidden = mode === "idle";
+    el.windowsStatus.textContent = text;
+    el.windowsStatus.hidden = text === "";
+    el.windowsList.replaceChildren(...windows.map(buildWindowOption));
+    el.windowsList.hidden = windows.length === 0;
+}
+
+function buildWindowOption(window) {
+    const from = str(window.from).slice(11, 16);
+    const to = str(window.to).slice(11, 16);
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "window-option";
+    button.textContent = from === to ? from : `${from} έως ${to}`;
+    button.addEventListener("click", () => selectWindow(from));
+    li.append(button);
+    return li;
+}
+
+function selectWindow(from) {
+    el.hour.value = from.slice(0, 2);
+    setMinute(from.slice(3, 5));
+    setFieldError("time", "");
+}
+
+function cancelWindows() {
+    clearTimeout(state.windowsTimer);
+    state.windowsSeq++;
+}
+
+function refreshWindows() {
+    cancelWindows();
+    const technicianId = el.tech.value;
+    const durationMinutes = durationValue();
+    if (!state.loaded || technicianId === "" || state.date === "" || durationMinutes === null) {
+        renderWindows("idle");
+        return;
+    }
+    renderWindows("loading");
+    const params = new URLSearchParams({ date: state.date, durationMinutes, technicianId });
+    state.windowsTimer = setTimeout(() => loadWindows(params), WINDOWS_DEBOUNCE_MS);
+}
+
+async function loadWindows(params) {
+    const seq = ++state.windowsSeq;
+    try {
+        const data = await apiFetch(`/api/availability?${params}`);
+        if (seq !== state.windowsSeq) return;
+        renderWindows("results", Array.isArray(data) ? data : []);
+    } catch (err) {
+        if (seq !== state.windowsSeq || err instanceof UnauthorizedError) return;
+        renderWindows("error");
+    }
 }
 
 // ---- Αναζήτηση πελάτισσας ----
@@ -665,18 +757,17 @@ function buildBody() {
         fail("services", ERR.services, el.servicesList.querySelector("input"));
     }
 
-    const durationText = el.duration.value.trim();
-    const duration = /^\d+$/.test(durationText) ? Number(durationText) : NaN;
-    if (!(duration >= DURATION_MIN && duration <= DURATION_MAX)) {
+    const duration = durationValue();
+    if (duration === null) {
         fail("duration", ERR.duration, el.duration);
     }
+
+    const tech = state.technicians.find((t) => String(t.id) === el.tech.value);
+    if (!tech) fail("tech", ERR.tech, el.techSection.hidden ? null : el.tech);
 
     if (state.date === "") fail("date", ERR.date, el.date);
     const time = timeValue();
     if (time === "") fail("time", ERR.time, el.hour.value === "" ? el.hour : el.minute);
-
-    const tech = state.technicians.find((t) => String(t.id) === el.tech.value);
-    if (!tech) fail("tech", ERR.tech, el.techSection.hidden ? null : el.tech);
 
     if (!valid) {
         if (firstInvalid) firstInvalid.focus();
@@ -722,6 +813,7 @@ async function handleSubmit(event) {
             return;
         }
         showFormError(errorMessage(err, MSG_SAVE_FAILED));
+        if (err instanceof ApiError && err.status === 409) refreshWindows();
     }
 }
 
@@ -759,6 +851,7 @@ async function confirmWarnings() {
         closeWarnDialog();
         setSaveBusy(false);
         showFormError(errorMessage(err, MSG_SAVE_FAILED));
+        if (err instanceof ApiError && err.status === 409) refreshWindows();
     }
 }
 
@@ -798,7 +891,8 @@ function resetForm(ctx) {
     // Ημέρα & ώρα: η μέρα που έβλεπε στη λίστα
     setDate(fromYmd(state.context.date) ? state.context.date : toYmd(todayLocal()));
     el.hour.value = "";
-    el.minute.value = "";
+    setMinute("");
+    renderWindows("idle");
 
     // Τεχνήτρια
     el.tech.replaceChildren();
@@ -823,6 +917,7 @@ export function openAppointmentForm(ctx) {
 export function stopAppointmentForm() {
     state.session++;
     cancelSearch();
+    cancelWindows();
     closeDupDialog();
     closeWarnDialog();
     setClientBusy(false);
@@ -870,6 +965,7 @@ export function initAppointmentForm({ onSaved, onCancel }) {
         state.durationTouched = true;
         setFieldError("duration", "");
         renderDurationReset();
+        refreshWindows();
     });
     el.durationReset.addEventListener("click", resetDuration);
 
@@ -879,6 +975,7 @@ export function initAppointmentForm({ onSaved, onCancel }) {
         if (fromYmd(el.date.value)) {
             setDate(el.date.value);
             setFieldError("date", "");
+            refreshWindows();
         } else {
             setDate(state.date); // άδειο/άκυρο: επαναφορά
         }
@@ -890,7 +987,10 @@ export function initAppointmentForm({ onSaved, onCancel }) {
     el.timeNow.addEventListener("click", setNow);
 
     // Τεχνήτρια
-    el.tech.addEventListener("change", () => setFieldError("tech", ""));
+    el.tech.addEventListener("change", () => {
+        setFieldError("tech", "");
+        refreshWindows();
+    });
 
     // Dialogs
     el.dupNew.addEventListener("click", confirmNewClient);

@@ -486,6 +486,49 @@ body {
     min-width: 0;
 }
 
+.windows-title {
+    margin: 0 0 6px;
+    font-weight: 600;
+}
+
+.windows-status {
+    text-align: left;
+}
+
+.windows-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.window-option {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    padding: 10px 8px;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #0a3d8f;
+    background: #e7f0ff;
+    border: 1px solid #b6d0fb;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.window-option:hover {
+    background: #d6e5ff;
+}
+
+.window-option:focus-visible {
+    outline: 3px solid #9ec5fe;
+    outline-offset: 1px;
+}
+
 /* Ώρα: δύο select (ώρα : λεπτά) + «Τώρα» */
 .time-row select {
     flex: 1;
