@@ -83,7 +83,6 @@ public class AppointmentService {
         } else {
             duration = request.durationMinutes();
         }
-        // Τα ραντεβού μετράνε σε λεπτά: 10:00:37.123 γίνεται 10:00.
         LocalDateTime startAt = request.startAt().truncatedTo(ChronoUnit.MINUTES);
         LocalDateTime endAt = startAt.plusMinutes(duration);
 
@@ -165,14 +164,11 @@ public class AppointmentService {
         List<WorkingHours> hours = new ArrayList<>(
                 workingHoursRepository.findByTechnicianIdAndDayOfWeek(technicianId, day));
         hours.sort(Comparator.comparing(WorkingHours::getStartTime));
-
-        // Προχωράμε από την ώρα έναρξης και «καλύπτουμε» χρόνο με τα διαστήματα στη σειρά.
-        // Έτσι το 10-14 + 14-18 λειτουργεί σαν ένα 10-18 (το 13:30-14:30 χωράει),
-        // ενώ το 10-14 + 17-21 αφήνει κενό (το 13:30-14:30 δεν χωράει).
+        
         LocalTime coveredUntil = from;
         for (WorkingHours h : hours) {
             if (h.getStartTime().isAfter(coveredUntil)) {
-                break; // κενό στο ωράριο πριν φτάσουμε στο τέλος του ραντεβού
+                break;
             }
             if (h.getEndTime().isAfter(coveredUntil)) {
                 coveredUntil = h.getEndTime();
@@ -213,8 +209,6 @@ public class AppointmentService {
         Technician technician = technicianRepository.findByIdAndShopId(technicianId, shopId)
                 .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
         appointment.cancel(technician, LocalDateTime.now(clock));
-        // flush εδώ: αν υπάρχει σύγκρουση έκδοσης, να φανεί μέσα στη μέθοδο
-        // (ObjectOptimisticLockingFailureException) και όχι στο commit.
         return appointmentRepository.saveAndFlush(appointment);
     }
 

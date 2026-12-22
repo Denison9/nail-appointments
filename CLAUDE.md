@@ -4,7 +4,7 @@
 
 ## Κανόνες
 
-- Τη λογική «σήμερα» (E18) στο `AvailabilityService` και το service της F5 τα γράφει ο Denison. Μην τα γράψεις.
+- Το service της F5 το γράφει ο Denison. Μην το γράψεις.
 - Όχι commit, push, deploy ή αλλαγές στον production server ή στη βάση του.
 - Όχι νέα dependencies χωρίς να ρωτήσεις.
 - Ακολούθα το στυλ των υπαρχόντων controllers, tests και JS.
