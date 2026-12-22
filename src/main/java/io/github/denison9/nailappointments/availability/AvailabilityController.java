@@ -1,0 +1,32 @@
+package io.github.denison9.nailappointments.availability;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/availability")
+public class AvailabilityController {
+
+    private final AvailabilityService availabilityService;
+
+    public AvailabilityController(AvailabilityService availabilityService) {
+        this.availabilityService = availabilityService;
+    }
+
+    @GetMapping
+    public List<AvailabilityWindow> findWindows(@RequestParam LocalDate date,
+                                                @RequestParam int durationMinutes,
+                                                @RequestParam Long technicianId,
+                                                @AuthenticationPrincipal Jwt jwt) {
+        Long shopId = jwt.getClaim("shopId");
+        return availabilityService.findWindows(shopId, technicianId, date, durationMinutes);
+    }
+
+}
