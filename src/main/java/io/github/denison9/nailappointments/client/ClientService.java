@@ -4,6 +4,8 @@ import io.github.denison9.nailappointments.exception.NotFoundException;
 import io.github.denison9.nailappointments.shop.Shop;
 import io.github.denison9.nailappointments.shop.ShopRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 
 @Service
@@ -23,6 +25,15 @@ public class ClientService {
                 .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
         Client client = new Client(shop, request.fullName().trim(), request.phone().trim());
         return clientRepository.save(client);
+    }
+
+    @Transactional
+    public Client update(Long id, UpdateClientRequest request, Long shopId){
+        Client client = clientRepository.findByIdAndShopId(id, shopId)
+                .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
+        client.setFullName(request.fullName().trim());
+        client.setPhone(request.phone().trim());
+        return client;
     }
 
     public List<Client> search(Long shopId, String q){

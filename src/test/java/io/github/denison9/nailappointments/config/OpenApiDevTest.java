@@ -70,7 +70,8 @@ class OpenApiDevTest {
                 Map.entry("post /api/appointments/{id}/reschedule", Set.of("201", "400", "401", "404", "409", "422")),
                 Map.entry("get /api/availability", Set.of("200", "400", "401", "404")),
                 Map.entry("get /api/clients", Set.of("200", "400", "401")),
-                Map.entry("post /api/clients", Set.of("201", "400", "401"))));
+                Map.entry("post /api/clients", Set.of("201", "400", "401")),
+                Map.entry("put /api/clients/{id}", Set.of("200", "400", "401", "404"))));
         assertEquals(expected, actual);
     }
 

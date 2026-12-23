@@ -12,10 +12,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -48,6 +51,13 @@ class ClientControllerTest {
 
     private ResultActions postClient(String json) throws Exception {
         return mockMvc.perform(post("/api/clients")
+                .header("Authorization", "Bearer " + mariaToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json));
+    }
+
+    private ResultActions putClient(Object id, String json) throws Exception {
+        return mockMvc.perform(put("/api/clients/{id}", id)
                 .header("Authorization", "Bearer " + mariaToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json));
@@ -122,5 +132,78 @@ class ClientControllerTest {
                         .header("Authorization", "Bearer " + mariaToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void update_returns200_andSavesTrimmedValues() throws Exception {
+        Long id = clientRepository.save(new Client(maria.getShop(), "Παλιό Όνομα", "6955555555")).getId();
+        try {
+            putClient(id, """
+                    {"fullName": "  Νέο Όνομα ", "phone": " 6966666666 "}
+                    """)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(id))
+                    .andExpect(jsonPath("$.fullName").value("Νέο Όνομα"))
+                    .andExpect(jsonPath("$.phone").value("6966666666"));
+
+            Client saved = clientRepository.findById(id).orElseThrow();
+            assertEquals("Νέο Όνομα", saved.getFullName());
+            assertEquals("6966666666", saved.getPhone());
+        } finally {
+            clientRepository.deleteById(id);
+        }
+    }
+
+    @Test
+    void update_returns404_forOtherShop() throws Exception {
+        Long id = clientRepository.save(new Client(sofia.getShop(), "Πελάτισσα Φίλης", "6977777777")).getId();
+
+        putClient(id, """
+                {"fullName": "Νέο Όνομα", "phone": "6966666666"}
+                """)
+                .andExpect(status().isNotFound());
+
+        Client unchanged = clientRepository.findById(id).orElseThrow();
+        assertEquals("Πελάτισσα Φίλης", unchanged.getFullName());
+        assertEquals("6977777777", unchanged.getPhone());
+    }
+
+    @Test
+    void update_returns404_whenClientMissing() throws Exception {
+        putClient(999999999L, """
+                {"fullName": "Νέο Όνομα", "phone": "6966666666"}
+                """)
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void update_returns400_whenNameBlank() throws Exception {
+        Client client = clientRepository.save(new Client(maria.getShop(), "Παλιό Όνομα", "6955555555"));
+
+        putClient(client.getId(), """
+                {"fullName": "   ", "phone": "6966666666"}
+                """)
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void update_returns400_whenIdNotNumber() throws Exception {
+        putClient("abc", """
+                {"fullName": "Νέο Όνομα", "phone": "6966666666"}
+                """)
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void update_returns401_withoutToken() throws Exception {
+        Client client = clientRepository.save(new Client(maria.getShop(), "Παλιό Όνομα", "6955555555"));
+
+        mockMvc.perform(put("/api/clients/{id}", client.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName": "Νέο Όνομα", "phone": "6966666666"}
+                                """))
+                .andExpect(status().isUnauthorized());
     }
 }

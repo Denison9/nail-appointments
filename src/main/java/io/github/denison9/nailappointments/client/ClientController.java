@@ -30,6 +30,16 @@ public class ClientController {
         return ClientResponse.from(clientService.create(request,shopId));
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Διόρθωση στοιχείων πελάτισσας")
+    @ApiErrors({400, 404})
+    public ClientResponse update(@PathVariable Long id,
+                                 @Valid @RequestBody UpdateClientRequest request,
+                                 @AuthenticationPrincipal Jwt jwt){
+        Long shopId = jwt.getClaim("shopId");
+        return ClientResponse.from(clientService.update(id,request,shopId));
+    }
+
     @GetMapping
     @Operation(summary = "Αναζήτηση πελάτισσας με όνομα ή τηλέφωνο")
     @ApiErrors(400)
