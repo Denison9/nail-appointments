@@ -14,7 +14,7 @@ It is built for two real users: my mother's salon (2 technicians, phone only) an
 
 Work in progress. The v1 pilot is deployed on Azure, set up for the first salon. Design: [`docs/design.md`](docs/design.md) (in Greek).
 
-The table describes the code in this repository. The deployed pilot may be on an earlier version.
+The table describes the code in this repository.
 
 | Done |
 |---|
@@ -114,4 +114,4 @@ The tests need the Docker PostgreSQL running. They use a separate `nails_test` d
 
 ## About the code
 
-The design and the decisions are mine, and I wrote the core of the backend: the domain model, the booking rules, the overlap constraint, JWT login and the rescheduling service. I used Claude as a mentor and code reviewer, and it also wrote parts of the backend: a review round of fixes and features committed under its name (such as optimistic locking and the injected clock), most of the available-times feature, client editing (endpoint and form), the Swagger setup, and some of the tests. The web frontend (`src/main/resources/static`) and the deployment files (Dockerfile, production Compose, Caddy, backup script) were written with AI help.
+The design and the decisions are mine. I built the project with AI assistance (Claude), including a review round of fixes committed under its name.
