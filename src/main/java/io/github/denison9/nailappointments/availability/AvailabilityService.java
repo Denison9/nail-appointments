@@ -33,7 +33,8 @@ public class AvailabilityService {
         this.clock = clock;
     }
 
-    public List<AvailabilityWindow> findWindows(Long shopId, Long technicianId, LocalDate day, int durationMinutes) {
+    public List<AvailabilityWindow> findWindows(Long shopId, Long technicianId, LocalDate day, int durationMinutes,
+                                                Long excludeAppointmentId) {
         if (durationMinutes <= 0) {
             throw new BusinessRuleException("Η διάρκεια πρέπει να είναι μεγαλύτερη από 0 λεπτά.");
         }
@@ -41,7 +42,9 @@ public class AvailabilityService {
                 .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε."));
         List<WorkingHours> workingHours = new ArrayList<>(
                 workingHoursRepository.findByTechnicianIdAndDayOfWeek(technicianId, day.getDayOfWeek()));
-        List<Appointment> appointments = appointmentService.findForDay(shopId, day, technicianId);
+        List<Appointment> appointments = appointmentService.findForDay(shopId, day, technicianId).stream()
+                .filter(a -> excludeAppointmentId == null || !excludeAppointmentId.equals(a.getId()))
+                .toList();
 
         LocalDateTime earliestStart = earliestStart();
         List<AvailabilityWindow> windows = new ArrayList<>();

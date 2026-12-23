@@ -71,9 +71,38 @@ class AvailabilityControllerTest {
                 .param("technicianId", technicianId));
     }
 
-    private void saveAppointment(Client client, SalonService service, LocalDateTime startAt, LocalDateTime endAt) {
-        appointmentRepository.saveAndFlush(
-                new Appointment(maria, client, startAt, endAt, maria, Set.of(service), LocalDateTime.now()));
+    private ResultActions getAvailabilityExcluding(LocalDate date, Long excludeAppointmentId) throws Exception {
+        return mockMvc.perform(get("/api/availability")
+                .header("Authorization", "Bearer " + token)
+                .param("date", date.toString())
+                .param("durationMinutes", "40")
+                .param("technicianId", mariaId)
+                .param("excludeAppointmentId", excludeAppointmentId.toString()));
+    }
+
+    private Appointment saveAppointment(Client client, SalonService service, LocalDateTime startAt, LocalDateTime endAt) {
+        return saveAppointment(maria, client, service, startAt, endAt);
+    }
+
+    private Appointment saveAppointment(Technician technician, Client client, SalonService service,
+                                        LocalDateTime startAt, LocalDateTime endAt) {
+        return appointmentRepository.saveAndFlush(
+                new Appointment(technician, client, startAt, endAt, technician, Set.of(service), LocalDateTime.now()));
+    }
+
+    private Appointment saveAppointmentFor(Technician technician, LocalDateTime startAt, LocalDateTime endAt) {
+        Client client = clientRepository.save(new Client(technician.getShop(), "Test Client", "6900000099"));
+        SalonService service = salonServiceRepository.save(new SalonService(technician.getShop(), "Test service", 40));
+        return saveAppointment(technician, client, service, startAt, endAt);
+    }
+
+    private void expectGapsAroundTenOClock(ResultActions result, LocalDate day) throws Exception {
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].from").value(day + "T09:00:00"))
+                .andExpect(jsonPath("$[0].to").value(day + "T09:20:00"))
+                .andExpect(jsonPath("$[1].from").value(day + "T10:40:00"))
+                .andExpect(jsonPath("$[1].to").value(day + "T16:20:00"));
     }
 
     @Test
@@ -93,6 +122,35 @@ class AvailabilityControllerTest {
                 .andExpect(jsonPath("$[1].to").value(day + "T11:20:00"))
                 .andExpect(jsonPath("$[2].from").value(day + "T13:30:00"))
                 .andExpect(jsonPath("$[2].to").value(day + "T16:20:00"));
+    }
+
+    @Test
+    void findWindows_ignoresOnlyExcludedAppointment() throws Exception {
+        LocalDate day = nextDay(DayOfWeek.WEDNESDAY);
+        saveAppointmentFor(maria, day.atTime(10, 0), day.atTime(10, 40));
+        Appointment excluded = saveAppointmentFor(maria, day.atTime(12, 0), day.atTime(13, 30));
+
+        expectGapsAroundTenOClock(getAvailabilityExcluding(day, excluded.getId()), day);
+    }
+
+    @Test
+    void findWindows_staysSame_whenExcludedAppointmentBelongsToOtherShop() throws Exception {
+        LocalDate day = nextDay(DayOfWeek.WEDNESDAY);
+        Technician sofia = technicianRepository.findByUsername("sofia").orElseThrow();
+        saveAppointmentFor(maria, day.atTime(10, 0), day.atTime(10, 40));
+        Appointment foreign = saveAppointmentFor(sofia, day.atTime(10, 0), day.atTime(10, 40));
+
+        expectGapsAroundTenOClock(getAvailability(day, 40, mariaId), day);
+        expectGapsAroundTenOClock(getAvailabilityExcluding(day, foreign.getId()), day);
+    }
+
+    @Test
+    void findWindows_staysSame_whenExcludedAppointmentMissing() throws Exception {
+        LocalDate day = nextDay(DayOfWeek.WEDNESDAY);
+        saveAppointmentFor(maria, day.atTime(10, 0), day.atTime(10, 40));
+
+        expectGapsAroundTenOClock(getAvailability(day, 40, mariaId), day);
+        expectGapsAroundTenOClock(getAvailabilityExcluding(day, Long.MAX_VALUE), day);
     }
 
     @Test

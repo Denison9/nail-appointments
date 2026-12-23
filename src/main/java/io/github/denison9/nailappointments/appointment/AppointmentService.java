@@ -212,4 +212,17 @@ public class AppointmentService {
         return appointmentRepository.saveAndFlush(appointment);
     }
 
+    @Transactional
+    public Appointment reschedule(Long id, Long shopId, Long currentTechnicianId, RescheduleAppointmentRequest request) {
+        Appointment old = cancel(id, shopId, currentTechnicianId);
+        Technician technician = technicianRepository.findByIdAndShopId(request.technicianId(), shopId)
+                .orElseThrow(() -> new NotFoundException("Δεν βρέθηκε"));
+
+        LocalDateTime startAt = request.startAt().truncatedTo(ChronoUnit.MINUTES);
+        LocalDateTime endAt = startAt.plusMinutes(request.durationMinutes());
+
+        return create(technician, old.getClient(), startAt, endAt,
+                old.getCancelledBy(), old.getServices(), Boolean.TRUE.equals(request.confirmWarnings()));
+    }
+
 }

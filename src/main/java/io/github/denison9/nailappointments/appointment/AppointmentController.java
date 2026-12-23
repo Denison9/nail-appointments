@@ -55,4 +55,14 @@ public class AppointmentController {
         return AppointmentResponse.from(appointmentService.cancel(id,shopId,technicianId));
     }
 
+    @PostMapping("/{id}/reschedule")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AppointmentResponse reschedule(@PathVariable Long id,
+                                          @Valid @RequestBody RescheduleAppointmentRequest request,
+                                          @AuthenticationPrincipal Jwt jwt) {
+        Long shopId = jwt.getClaim("shopId");
+        Long technicianId = jwt.getClaim("technicianId");
+        return AppointmentResponse.from(appointmentService.reschedule(id, shopId, technicianId, request));
+    }
+
 }

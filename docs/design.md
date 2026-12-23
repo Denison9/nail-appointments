@@ -351,7 +351,7 @@ appointment_salon_service   appointment_id → Appointment, service_id → Salon
 | POST | `/api/appointments` | F1 | 201 ή **409 Conflict** σε επικάλυψη, 400 σε λάθος δεδομένα |
 | POST | `/api/appointments/{id}/cancel` | F3 | Όχι `DELETE`: δεν σβήνουμε, αλλάζουμε κατάσταση (R11). 409 αν είναι ήδη ακυρωμένο |
 | POST | `/api/appointments/{id}/reschedule` | F5 | Ένα transaction. 201 με το νέο ραντεβού, ή 409 και το παλιό μένει ενεργό (R27) |
-| GET | `/api/availability?date=…&durationMinutes=…&technicianId=…` | F4 | `technicianId` υποχρεωτικό (D14). Απάντηση: `[{ from, to }]` |
+| GET | `/api/availability?date=…&durationMinutes=…&technicianId=…&excludeAppointmentId=…` | F4 | `technicianId` υποχρεωτικό (D14). `excludeAppointmentId` προαιρετικό: αγνοεί μόνο αυτό το ραντεβού, το στέλνει η φόρμα στην αλλαγή ώρας (F5). Id άλλου μαγαζιού ή ανύπαρκτο δεν αλλάζει το αποτέλεσμα και δεν δίνει σφάλμα (E11). Απάντηση: `[{ from, to }]` |
 | GET | `/api/clients?q=…` | F1 | Αναζήτηση σε όνομα ή τηλέφωνο (R16) |
 | POST | `/api/clients` | F1 | Απλή δημιουργία. Το «Μήπως είναι αυτή;» το κάνει το frontend με το `GET /api/clients?q=τηλέφωνο` πριν (D7) |
 | PUT | `/api/clients/{id}` | | Διόρθωση στοιχείων (R17) |

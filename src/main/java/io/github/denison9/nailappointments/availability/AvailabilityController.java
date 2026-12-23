@@ -24,9 +24,10 @@ public class AvailabilityController {
     public List<AvailabilityWindow> findWindows(@RequestParam LocalDate date,
                                                 @RequestParam int durationMinutes,
                                                 @RequestParam Long technicianId,
+                                                @RequestParam(required = false) Long excludeAppointmentId,
                                                 @AuthenticationPrincipal Jwt jwt) {
         Long shopId = jwt.getClaim("shopId");
-        return availabilityService.findWindows(shopId, technicianId, date, durationMinutes);
+        return availabilityService.findWindows(shopId, technicianId, date, durationMinutes, excludeAppointmentId);
     }
 
 }

@@ -63,7 +63,7 @@ class AvailabilityServiceUnitTest {
         Clock clock = Clock.fixed(now.atZone(ATHENS).toInstant(), ATHENS);
         AvailabilityService availabilityService = new AvailabilityService(
                 technicianRepository, workingHoursRepository, appointmentService, clock);
-        return availabilityService.findWindows(1L, 7L, day, 40);
+        return availabilityService.findWindows(1L, 7L, day, 40, null);
     }
 
     private AvailabilityWindow window(LocalDate day, LocalTime from, LocalTime to) {
