@@ -1,5 +1,7 @@
 package io.github.denison9.nailappointments.client;
 
+import io.github.denison9.nailappointments.config.ApiErrors;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,6 +21,8 @@ public class ClientController {
     }
 
     @PostMapping
+    @Operation(summary = "Νέα πελάτισσα")
+    @ApiErrors(400)
     @ResponseStatus(HttpStatus.CREATED)
     public ClientResponse create(@Valid @RequestBody CreateClientRequest request,
                                 @AuthenticationPrincipal Jwt jwt){
@@ -27,6 +31,8 @@ public class ClientController {
     }
 
     @GetMapping
+    @Operation(summary = "Αναζήτηση πελάτισσας με όνομα ή τηλέφωνο")
+    @ApiErrors(400)
     public List<ClientResponse> search(@RequestParam String q,
                                        @AuthenticationPrincipal Jwt jwt){
         Long shopId = jwt.getClaim("shopId");

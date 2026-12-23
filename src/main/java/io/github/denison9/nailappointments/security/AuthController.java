@@ -1,7 +1,10 @@
 package io.github.denison9.nailappointments.security;
 
+import io.github.denison9.nailappointments.config.ApiErrors;
 import io.github.denison9.nailappointments.technician.Technician;
 import io.github.denison9.nailappointments.technician.TechnicianRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,6 +27,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Σύνδεση, επιστρέφει token")
+    @ApiErrors(400)
+    @SecurityRequirements
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.username(), request.password()));
@@ -36,6 +42,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @Operation(summary = "Η συνδεδεμένη τεχνήτρια")
     public MeResponse me(@AuthenticationPrincipal Jwt jwt) {
         return new MeResponse(
                 jwt.getSubject(),
