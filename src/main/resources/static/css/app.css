@@ -359,6 +359,7 @@ body {
     overflow-wrap: anywhere;
 }
 
+.appt-reschedule,
 .appt-cancel {
     margin-top: 12px;
 }
@@ -653,6 +654,10 @@ body {
 .check:has(input:checked) {
     background: #e7f0ff;
     border-color: #b6d0fb;
+}
+
+.check-locked {
+    cursor: default;
 }
 
 .check input {

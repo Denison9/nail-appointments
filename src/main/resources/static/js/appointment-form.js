@@ -23,6 +23,8 @@ const MSG_WARNING_FALLBACK = "Το ραντεβού θέλει επιβεβαί�
 const MSG_WINDOWS_LOADING = "Φόρτωση ωρών…";
 const MSG_WINDOWS_EMPTY = "Δεν υπάρχει ελεύθερη ώρα για αυτή τη διάρκεια";
 const MSG_WINDOWS_FAILED = "Οι ώρες δεν φορτώθηκαν. Βάλε την ώρα με το χέρι.";
+const TITLE_NEW = "Νέο ραντεβού";
+const TITLE_RESCHEDULE = "Αλλαγή ώρας";
 const DATE_PLACEHOLDER = "ΗΗ/ΜΜ/ΕΕΕΕ";
 
 const ERR = {
@@ -41,6 +43,7 @@ const ERR = {
 const $ = (id) => document.getElementById(id);
 
 const el = {
+    title: $("form-title"),
     form: $("appt-form"),
     // Πελάτισσα
     clientSelected: $("client-selected"),
@@ -159,6 +162,10 @@ function looksLikePhone(text) {
     return /^\+?[\d\s\-.()]+$/.test(text) && /\d/.test(text);
 }
 
+function isReschedule() {
+    return state.context !== null && state.context.appointment !== null;
+}
+
 function setFieldError(key, text) {
     const [msg, input] = FIELD[key];
     msg.textContent = text;
@@ -181,7 +188,8 @@ function showFormError(text) {
 // ---- Κλείδωμα κουμπιών όσο τρέχει αίτημα ----
 
 function updateSaveEnabled() {
-    el.save.disabled = state.saveBusy || !state.loaded || state.services.length === 0;
+    el.save.disabled = state.saveBusy || !state.loaded
+        || (!isReschedule() && state.services.length === 0);
 }
 
 function setSaveBusy(busy) {
@@ -253,7 +261,32 @@ function minutesOf(service) {
     return Number.isInteger(n) && n > 0 ? n : 0;
 }
 
+function renderLockedServices(names) {
+    const items = [...names].sort((a, b) => a.localeCompare(b, "el")).map((text) => {
+        const li = document.createElement("li");
+        const label = document.createElement("label");
+        label.className = "check check-locked";
+
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = true;
+        input.disabled = true;
+
+        const name = document.createElement("span");
+        name.className = "check-name";
+        name.textContent = text;
+
+        label.append(input, name);
+        li.append(label);
+        return li;
+    });
+
+    el.servicesList.replaceChildren(...items);
+    el.servicesList.hidden = false;
+}
+
 function renderServices() {
+    if (isReschedule()) return;
     const items = state.services.map((s) => {
         const li = document.createElement("li");
         const label = document.createElement("label");
@@ -474,6 +507,7 @@ function refreshWindows() {
     }
     renderWindows("loading");
     const params = new URLSearchParams({ date: state.date, durationMinutes, technicianId });
+    if (isReschedule()) params.set("excludeAppointmentId", state.context.appointment.id);
     state.windowsTimer = setTimeout(() => loadWindows(params), WINDOWS_DEBOUNCE_MS);
 }
 
@@ -753,7 +787,7 @@ function buildBody() {
     }
 
     const services = selectedServices();
-    if (services.length === 0) {
+    if (!isReschedule() && services.length === 0) {
         fail("services", ERR.services, el.servicesList.querySelector("input"));
     }
 
@@ -774,6 +808,15 @@ function buildBody() {
         return null;
     }
 
+    if (isReschedule()) {
+        return Object.freeze({
+            technicianId: tech.id,
+            startAt: `${state.date}T${time}`,
+            durationMinutes: duration,
+            confirmWarnings: false,
+        });
+    }
+
     return Object.freeze({
         technicianId: tech.id,
         clientId: state.client.id,
@@ -784,11 +827,18 @@ function buildBody() {
     });
 }
 
+function postAppointment(body) {
+    const path = isReschedule()
+        ? `/api/appointments/${encodeURIComponent(state.context.appointment.id)}/reschedule`
+        : "/api/appointments";
+    return apiFetch(path, { method: "POST", body });
+}
+
 function finishSaved(created, body) {
     const startAt = created && typeof created.startAt === "string" ? created.startAt : "";
     const ymd = /^\d{4}-\d{2}-\d{2}/.test(startAt) ? startAt.slice(0, 10) : body.startAt.slice(0, 10);
     stopAppointmentForm();
-    callbacks.onSaved(ymd);
+    callbacks.onSaved(ymd, isReschedule());
 }
 
 async function handleSubmit(event) {
@@ -802,7 +852,7 @@ async function handleSubmit(event) {
     const session = state.session;
     setSaveBusy(true);
     try {
-        const created = await apiFetch("/api/appointments", { method: "POST", body });
+        const created = await postAppointment(body);
         if (session !== state.session) return;
         finishSaved(created, body);
     } catch (err) {
@@ -842,7 +892,7 @@ async function confirmWarnings() {
     setWarnBusy(true);
     setSaveBusy(true);
     try {
-        const created = await apiFetch("/api/appointments", { method: "POST", body });
+        const created = await postAppointment(body);
         if (session !== state.session) return;
         closeWarnDialog();
         finishSaved(created, body);
@@ -857,8 +907,22 @@ async function confirmWarnings() {
 
 // ---- Καθάρισμα ----
 
+function minutesBetween(startAt, endAt) {
+    return Math.round((Date.parse(`${endAt}Z`) - Date.parse(`${startAt}Z`)) / 60000);
+}
+
+function fillFromAppointment(appt) {
+    const startAt = str(appt.startAt);
+    selectClient({ id: appt.clientId, fullName: appt.clientName, phone: appt.clientPhone });
+    renderLockedServices(Array.isArray(appt.serviceNames) ? appt.serviceNames.map(String) : []);
+    el.duration.value = String(minutesBetween(startAt, str(appt.endAt)));
+    setDate(startAt.slice(0, 10));
+    selectWindow(startAt.slice(11, 16));
+}
+
 function resetForm(ctx) {
     state.context = {
+        appointment: ctx.appointment || null,
         date: str(ctx.date),
         technicianId: ctx.technicianId === undefined || ctx.technicianId === null ? "" : String(ctx.technicianId),
         myTechnicianId: ctx.myTechnicianId === undefined ? null : ctx.myTechnicianId,
@@ -875,6 +939,7 @@ function resetForm(ctx) {
     el.selectedName.textContent = "";
     el.selectedPhone.textContent = "";
     el.clientSelected.hidden = true;
+    el.clientChange.hidden = isReschedule();
     el.clientPicker.hidden = false;
     closeNewClientForm();
     el.newName.value = "";
@@ -902,6 +967,9 @@ function resetForm(ctx) {
     showFormError("");
     setClientBusy(false);
     setSaveBusy(false);
+
+    el.title.textContent = isReschedule() ? TITLE_RESCHEDULE : TITLE_NEW;
+    if (isReschedule()) fillFromAppointment(state.context.appointment);
 }
 
 // ---- Δημόσιο API του module ----

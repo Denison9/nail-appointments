@@ -46,6 +46,8 @@ const state = {
     toastTimer: 0,
 };
 
+let callbacks = { onReschedule: () => {} };
+
 // ---- Ημερομηνίες (πάντα τοπική ώρα, ποτέ toISOString· οι βασικές στο util.js) ----
 
 function addDays(d, n) {
@@ -195,6 +197,13 @@ function buildCard(appt) {
         li.append(s);
     }
 
+    const reschedule = document.createElement("button");
+    reschedule.type = "button";
+    reschedule.className = "btn btn-secondary appt-reschedule";
+    reschedule.textContent = "Αλλαγή ώρας";
+    reschedule.addEventListener("click", () => callbacks.onReschedule(appt));
+    li.append(reschedule);
+
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "btn btn-danger-outline appt-cancel";
@@ -332,7 +341,9 @@ export function stopDayView() {
     el.list.replaceChildren();
 }
 
-export function initDayView() {
+export function initDayView({ onReschedule }) {
+    callbacks = { onReschedule };
+
     el.prev.addEventListener("click", () => setDay(addDays(state.day, -1)));
     el.next.addEventListener("click", () => setDay(addDays(state.day, 1)));
 

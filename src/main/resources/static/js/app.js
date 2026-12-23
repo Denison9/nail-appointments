@@ -15,6 +15,7 @@ const MSG_BAD_CREDENTIALS = "Λάθος όνομα χρήστη ή κωδικό�
 const MSG_EMPTY_FIELDS = "Συμπλήρωσε όνομα χρήστη και κωδικό";
 const MSG_GENERIC = "Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.";
 const MSG_APPT_SAVED = "Καταχωρήθηκε";
+const MSG_APPT_RESCHEDULED = "Η ώρα άλλαξε";
 
 const el = {
     viewLoading: document.getElementById("view-loading"),
@@ -47,11 +48,20 @@ function showDayPanel() {
     el.panelDay.hidden = false;
 }
 
-function openNewAppointment() {
-    const ctx = getDayContext();
+function showFormPanel() {
     el.panelDay.hidden = true;
     el.panelForm.hidden = false;
     window.scrollTo(0, 0);
+}
+
+function openReschedule(appointment) {
+    showFormPanel();
+    openAppointmentForm({ appointment, technicianId: appointment.technicianId });
+}
+
+function openNewAppointment() {
+    const ctx = getDayContext();
+    showFormPanel();
     openAppointmentForm({
         date: ctx.date,
         technicianId: ctx.technicianId,
@@ -156,12 +166,12 @@ function init() {
 
     el.form.addEventListener("submit", handleLoginSubmit);
     el.logoutButton.addEventListener("click", handleLogout);
-    initDayView();
+    initDayView({ onReschedule: openReschedule });
     initAppointmentForm({
-        onSaved: (ymd) => {
+        onSaved: (ymd, rescheduled) => {
             showDayPanel();
             window.scrollTo(0, 0);
-            showDayAt(ymd, MSG_APPT_SAVED);
+            showDayAt(ymd, rescheduled ? MSG_APPT_RESCHEDULED : MSG_APPT_SAVED);
         },
         onCancel: () => showDayPanel(),
     });
