@@ -104,7 +104,32 @@
                             <span id="client-selected-name" class="client-name"></span>
                             <span id="client-selected-phone" class="client-phone"></span>
                         </div>
-                        <button id="client-change" type="button" class="btn btn-secondary btn-small">Αλλαγή</button>
+                        <div class="client-actions">
+                            <button id="client-edit" type="button" class="btn btn-secondary btn-small">Διόρθωση</button>
+                            <button id="client-change" type="button" class="btn btn-secondary btn-small">Αλλαγή</button>
+                        </div>
+                    </div>
+
+                    <div id="client-edit-form" class="subform" hidden>
+                        <h4>Διόρθωση στοιχείων</h4>
+                        <div class="field">
+                            <label for="edit-client-name">Όνομα</label>
+                            <input id="edit-client-name" type="text" autocomplete="off"
+                                   autocapitalize="words" spellcheck="false"
+                                   aria-describedby="edit-client-name-error">
+                            <p id="edit-client-name-error" class="field-error" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label for="edit-client-phone">Τηλέφωνο</label>
+                            <input id="edit-client-phone" type="tel" inputmode="tel" autocomplete="off"
+                                   aria-describedby="edit-client-phone-error">
+                            <p id="edit-client-phone-error" class="field-error" hidden></p>
+                        </div>
+                        <p id="edit-client-error" class="error" role="alert" hidden></p>
+                        <div class="button-row">
+                            <button id="edit-client-cancel" type="button" class="btn btn-secondary">Άκυρο</button>
+                            <button id="edit-client-save" type="button" class="btn btn-primary">Αποθήκευση</button>
+                        </div>
                     </div>
 
                     <div id="client-picker">

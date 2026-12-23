@@ -18,6 +18,7 @@ const MSG_SEARCHING = "Αναζήτηση…";
 const MSG_NO_CLIENTS = "Καμία πελάτισσα";
 const MSG_SEARCH_FAILED = "Η αναζήτηση δεν έγινε. Δοκίμασε ξανά.";
 const MSG_CLIENT_SAVE_FAILED = "Η πελάτισσα δεν αποθηκεύτηκε. Δοκίμασε ξανά.";
+const MSG_CLIENT_EDIT_FAILED = "Οι αλλαγές δεν αποθηκεύτηκαν. Δοκίμασε ξανά.";
 const MSG_SAVE_FAILED = "Το ραντεβού δεν αποθηκεύτηκε. Δοκίμασε ξανά.";
 const MSG_WARNING_FALLBACK = "Το ραντεβού θέλει επιβεβαίωση πριν καταχωρηθεί.";
 const MSG_WINDOWS_LOADING = "Φόρτωση ωρών…";
@@ -29,6 +30,7 @@ const DATE_PLACEHOLDER = "ΗΗ/ΜΜ/ΕΕΕΕ";
 
 const ERR = {
     client: "Διάλεξε πελάτισσα ή πρόσθεσε νέα.",
+    clientEditOpen: "Πάτησε πρώτα «Αποθήκευση» ή «Άκυρο» στη διόρθωση της πελάτισσας.",
     services: "Διάλεξε τουλάχιστον μία υπηρεσία.",
     duration: `Γράψε διάρκεια σε λεπτά, ακέραιο από ${DURATION_MIN} έως ${DURATION_MAX}.`,
     date: "Διάλεξε ημερομηνία.",
@@ -49,7 +51,16 @@ const el = {
     clientSelected: $("client-selected"),
     selectedName: $("client-selected-name"),
     selectedPhone: $("client-selected-phone"),
+    clientEdit: $("client-edit"),
     clientChange: $("client-change"),
+    editForm: $("client-edit-form"),
+    editName: $("edit-client-name"),
+    editNameError: $("edit-client-name-error"),
+    editPhone: $("edit-client-phone"),
+    editPhoneError: $("edit-client-phone-error"),
+    editError: $("edit-client-error"),
+    editSave: $("edit-client-save"),
+    editCancel: $("edit-client-cancel"),
     clientPicker: $("client-picker"),
     searchBlock: $("client-search-block"),
     search: $("client-search"),
@@ -119,6 +130,8 @@ const FIELD = {
     tech: [el.techError, el.tech],
     newName: [el.newNameError, el.newName],
     newPhone: [el.newPhoneError, el.newPhone],
+    editName: [el.editNameError, el.editName],
+    editPhone: [el.editPhoneError, el.editPhone],
 };
 
 const state = {
@@ -135,6 +148,8 @@ const state = {
     windowsSeq: 0,
     windowsTimer: 0,
     clientBusy: false,
+    editBusy: false,
+    clientEdited: false,
     pendingClient: null,    // { fullName, phone } περιμένει απόφαση στο «Μήπως είναι αυτή;»
     dupBusy: false,
     saveBusy: false,
@@ -196,6 +211,7 @@ function setSaveBusy(busy) {
     state.saveBusy = busy;
     el.save.textContent = busy ? "Αποθήκευση…" : "Αποθήκευση";
     el.cancel.disabled = busy;
+    el.clientEdit.disabled = busy;
     updateSaveEnabled();
 }
 
@@ -204,6 +220,14 @@ function setClientBusy(busy) {
     el.newSave.disabled = busy;
     el.newCancel.disabled = busy;
     el.newSave.textContent = busy ? "Έλεγχος…" : "Προσθήκη πελάτισσας";
+}
+
+function setEditBusy(busy) {
+    state.editBusy = busy;
+    el.editSave.disabled = busy;
+    el.editCancel.disabled = busy;
+    el.cancel.disabled = busy;
+    el.editSave.textContent = busy ? "Αποθήκευση…" : "Αποθήκευση";
 }
 
 function setDupBusy(busy) {
@@ -671,25 +695,34 @@ function postClient(body) {
     return apiFetch("/api/clients", { method: "POST", body });
 }
 
+function readClientFields(nameKey, phoneKey) {
+    const nameInput = FIELD[nameKey][1];
+    const phoneInput = FIELD[phoneKey][1];
+    const fullName = nameInput.value.trim();
+    const phone = normalizePhone(phoneInput.value);
+    const nameErr = fullName === "" ? ERR.nameEmpty : fullName.length > NAME_MAX ? ERR.nameLong : "";
+    const phoneErr = phone === "" ? ERR.phoneEmpty : phone.length > PHONE_MAX ? ERR.phoneLong : "";
+    setFieldError(nameKey, nameErr);
+    setFieldError(phoneKey, phoneErr);
+    if (nameErr !== "") {
+        nameInput.focus();
+        return null;
+    }
+    if (phoneErr !== "") {
+        phoneInput.focus();
+        return null;
+    }
+    return { fullName, phone };
+}
+
 /** «Προσθήκη πελάτισσας»: έλεγχοι, «Μήπως είναι αυτή;» με ίδιο τηλέφωνο, αλλιώς POST. */
 async function saveNewClient() {
     if (state.clientBusy) return;
     showNewClientError("");
 
-    const fullName = el.newName.value.trim();
-    const phone = normalizePhone(el.newPhone.value);
-    const nameErr = fullName === "" ? ERR.nameEmpty : fullName.length > NAME_MAX ? ERR.nameLong : "";
-    const phoneErr = phone === "" ? ERR.phoneEmpty : phone.length > PHONE_MAX ? ERR.phoneLong : "";
-    setFieldError("newName", nameErr);
-    setFieldError("newPhone", phoneErr);
-    if (nameErr !== "") {
-        el.newName.focus();
-        return;
-    }
-    if (phoneErr !== "") {
-        el.newPhone.focus();
-        return;
-    }
+    const fields = readClientFields("newName", "newPhone");
+    if (!fields) return;
+    const { fullName, phone } = fields;
 
     const session = state.session;
     setClientBusy(true);
@@ -712,6 +745,56 @@ async function saveNewClient() {
         showNewClientError(errorMessage(err, MSG_CLIENT_SAVE_FAILED));
     } finally {
         if (session === state.session) setClientBusy(false);
+    }
+}
+
+// ---- Διόρθωση πελάτισσας ----
+
+function openEditForm() {
+    if (!state.client || state.saveBusy) return;
+    el.editName.value = state.client.fullName;
+    el.editPhone.value = state.client.phone;
+    clearFieldErrors(["editName", "editPhone"]);
+    showEditError("");
+    setEditBusy(false);
+
+    el.clientSelected.hidden = true;
+    el.editForm.hidden = false;
+    el.editName.focus();
+}
+
+function closeEditForm() {
+    el.editForm.hidden = true;
+    el.clientSelected.hidden = false;
+    setFieldError("client", "");
+    el.clientEdit.focus();
+}
+
+function showEditError(text) {
+    el.editError.textContent = text;
+    el.editError.hidden = text === "";
+}
+
+async function saveClientEdit() {
+    if (state.editBusy) return;
+    showEditError("");
+
+    const body = readClientFields("editName", "editPhone");
+    if (!body) return;
+
+    const session = state.session;
+    setEditBusy(true);
+    try {
+        const updated = await apiFetch(`/api/clients/${encodeURIComponent(state.client.id)}`, { method: "PUT", body });
+        if (session !== state.session) return;
+        state.clientEdited = true;
+        selectClient(updated);
+        closeEditForm();
+    } catch (err) {
+        if (session !== state.session || err instanceof UnauthorizedError) return;
+        showEditError(errorMessage(err, MSG_CLIENT_EDIT_FAILED));
+    } finally {
+        if (session === state.session) setEditBusy(false);
     }
 }
 
@@ -784,6 +867,8 @@ function buildBody() {
 
     if (!state.client || state.client.id === undefined || state.client.id === null) {
         fail("client", ERR.client, el.clientPicker.hidden ? el.clientChange : el.search);
+    } else if (!el.editForm.hidden) {
+        fail("client", ERR.clientEditOpen, el.editName);
     }
 
     const services = selectedServices();
@@ -931,6 +1016,7 @@ function resetForm(ctx) {
     state.services = [];
     state.technicians = [];
     state.client = null;
+    state.clientEdited = false;
     state.durationTouched = false;
 
     // Πελάτισσα
@@ -939,6 +1025,7 @@ function resetForm(ctx) {
     el.selectedName.textContent = "";
     el.selectedPhone.textContent = "";
     el.clientSelected.hidden = true;
+    el.editForm.hidden = true;
     el.clientChange.hidden = isReschedule();
     el.clientPicker.hidden = false;
     closeNewClientForm();
@@ -966,6 +1053,7 @@ function resetForm(ctx) {
     clearFieldErrors(Object.keys(FIELD));
     showFormError("");
     setClientBusy(false);
+    setEditBusy(false);
     setSaveBusy(false);
 
     el.title.textContent = isReschedule() ? TITLE_RESCHEDULE : TITLE_NEW;
@@ -989,6 +1077,7 @@ export function stopAppointmentForm() {
     closeDupDialog();
     closeWarnDialog();
     setClientBusy(false);
+    setEditBusy(false);
     setSaveBusy(false);
 }
 
@@ -998,9 +1087,9 @@ export function initAppointmentForm({ onSaved, onCancel }) {
 
     el.form.addEventListener("submit", handleSubmit);
     el.cancel.addEventListener("click", () => {
-        if (state.saveBusy) return;
+        if (state.saveBusy || state.editBusy) return;
         stopAppointmentForm();
-        callbacks.onCancel();
+        callbacks.onCancel(state.clientEdited);
     });
 
     // Πελάτισσα
@@ -1009,6 +1098,21 @@ export function initAppointmentForm({ onSaved, onCancel }) {
         if (event.key === "Enter") event.preventDefault(); // όχι υποβολή της φόρμας
     });
     el.clientChange.addEventListener("click", changeClient);
+    el.clientEdit.addEventListener("click", openEditForm);
+    el.editSave.addEventListener("click", saveClientEdit);
+    el.editCancel.addEventListener("click", () => {
+        if (!state.editBusy) closeEditForm();
+    });
+    for (const input of [el.editName, el.editPhone]) {
+        input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                saveClientEdit();
+            }
+        });
+    }
+    el.editName.addEventListener("input", () => setFieldError("editName", ""));
+    el.editPhone.addEventListener("input", () => setFieldError("editPhone", ""));
     el.clientNew.addEventListener("click", openNewClientForm);
     el.newSave.addEventListener("click", saveNewClient);
     el.newCancel.addEventListener("click", () => {

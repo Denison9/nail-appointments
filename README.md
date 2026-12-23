@@ -16,16 +16,16 @@ Work in progress. The v1 pilot is deployed on Azure, set up for the first salon.
 
 The table describes the code in this repository. The deployed pilot may be on an earlier version.
 
-| Done | Next |
-|---|---|
-| Login (JWT) | Edit a client's details |
-| Create, list and cancel appointments | |
-| Available time slots for a service | |
-| Reschedule an appointment | |
-| Search and create clients | |
-| Mobile-first web frontend | |
-| Swagger / OpenAPI docs (`dev` profile only) | |
-| Pilot deployment with HTTPS and daily backups | |
+| Done |
+|---|
+| Login (JWT) |
+| Create, list and cancel appointments |
+| Available time slots for a service |
+| Reschedule an appointment |
+| Search, create and edit clients |
+| Mobile-first web frontend |
+| Swagger / OpenAPI docs (`dev` profile only) |
+| Pilot deployment with HTTPS and daily backups |
 
 ## Screenshots
 
@@ -71,6 +71,7 @@ All endpoints except login need `Authorization: Bearer <token>`.
 | GET | `/api/availability` | Available start times of a technician for a duration |
 | GET | `/api/clients` | Search clients |
 | POST | `/api/clients` | Create a client |
+| PUT | `/api/clients/{id}` | Edit a client's name and phone |
 | GET | `/api/services` | Active services of the shop |
 | GET | `/api/technicians` | Technicians of the shop |
 
@@ -113,4 +114,4 @@ The tests need the Docker PostgreSQL running. They use a separate `nails_test` d
 
 ## About the code
 
-The design and the decisions are mine, and I wrote the core of the backend: the domain model, the booking rules, the overlap constraint, JWT login and the rescheduling service. I used Claude as a mentor and code reviewer, and it also wrote parts of the backend: a review round of fixes and features committed under its name (such as optimistic locking and the injected clock), most of the available-times feature, the Swagger setup, and some of the tests. The web frontend (`src/main/resources/static`) and the deployment files (Dockerfile, production Compose, Caddy, backup script) were written with AI help.
+The design and the decisions are mine, and I wrote the core of the backend: the domain model, the booking rules, the overlap constraint, JWT login and the rescheduling service. I used Claude as a mentor and code reviewer, and it also wrote parts of the backend: a review round of fixes and features committed under its name (such as optimistic locking and the injected clock), most of the available-times feature, client editing (endpoint and form), the Swagger setup, and some of the tests. The web frontend (`src/main/resources/static`) and the deployment files (Dockerfile, production Compose, Caddy, backup script) were written with AI help.

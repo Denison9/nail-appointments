@@ -568,6 +568,7 @@ body {
 
 .client-selected {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
@@ -575,6 +576,15 @@ body {
     background: #e7f0ff;
     border: 1px solid #b6d0fb;
     border-radius: 8px;
+}
+
+.client-selected .client-info {
+    flex: 1 1 140px;
+}
+
+.client-actions {
+    display: flex;
+    gap: 8px;
 }
 
 .search-status {

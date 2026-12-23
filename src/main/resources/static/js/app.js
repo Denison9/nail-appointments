@@ -173,7 +173,10 @@ function init() {
             window.scrollTo(0, 0);
             showDayAt(ymd, rescheduled ? MSG_APPT_RESCHEDULED : MSG_APPT_SAVED);
         },
-        onCancel: () => showDayPanel(),
+        onCancel: (clientEdited) => {
+            showDayPanel();
+            if (clientEdited) showDayAt(getDayContext().date);
+        },
     });
     el.newApptButton.addEventListener("click", openNewAppointment);
 
